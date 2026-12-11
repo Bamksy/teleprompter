@@ -28,15 +28,22 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private let audioOut = AVCaptureAudioDataOutput()
     private var formatsQ: [CamFormat] = []
     private var fps = 30.0
+    private var outShort: Int?   // scale the recording down to this short side (2K)
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
     private var recording = false
     private var started = false
 
-    func resolutions(hdr: Bool) -> [Int] { Array(Set(formats.filter { $0.hdr == hdr }.map(\.short))).sorted() }
+    /// 1440 ("2K") isn't a camera format: it records the 4K format and scales down while encoding.
+    func resolutions(hdr: Bool) -> [Int] {
+        var r = Set(formats.filter { $0.hdr == hdr }.map(\.short))
+        if r.contains(2160) { r.insert(1440) }
+        return r.sorted()
+    }
     func fpsOptions(short: Int, hdr: Bool) -> [Double] {
-        let m = formats.filter { $0.hdr == hdr && $0.short == short }.map(\.maxFPS).max() ?? 30
+        let src = short == 1440 ? 2160 : short
+        let m = formats.filter { $0.hdr == hdr && $0.short == src }.map(\.maxFPS).max() ?? 30
         return [24, 25, 30, 60, 120].filter { $0 <= m }
     }
 
@@ -101,9 +108,10 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
         guard let dev = device else { return }
         let same = formatsQ.filter { $0.hdr == p.hdr }
+        let want = p.resolution == 1440 ? 2160 : p.resolution
         // lowest max-fps format that still does the wanted fps = best quality (high-fps formats are often binned)
-        guard let pick = same.filter({ $0.short == p.resolution && $0.maxFPS >= p.fps }).min(by: { $0.maxFPS < $1.maxFPS })
-                ?? same.filter({ $0.short == p.resolution }).max(by: { $0.maxFPS < $1.maxFPS })
+        guard let pick = same.filter({ $0.short == want && $0.maxFPS >= p.fps }).min(by: { $0.maxFPS < $1.maxFPS })
+                ?? same.filter({ $0.short == want }).max(by: { $0.maxFPS < $1.maxFPS })
                 ?? same.max(by: { $0.short < $1.short }) ?? formatsQ.first else { return report("No usable camera format.") }
         let rate = min(p.fps, pick.maxFPS)
         do {
@@ -130,6 +138,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             dev.unlockForConfiguration()
         } catch { return report("Could not set camera: \(error.localizedDescription)") }
         fps = rate
+        outShort = p.resolution == 1440 && pick.short == 2160 ? 1440 : nil
+        let shown = outShort ?? pick.short
         let pixel = pick.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         if (videoOut.videoSettings?[kCVPixelBufferPixelFormatTypeKey as String] as? OSType) != pixel {
             videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: pixel]
@@ -138,13 +148,18 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }   // portrait frames
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
         }
-        DispatchQueue.main.async { self.activeShort = pick.short; self.activeFPS = rate; self.error = nil }
+        DispatchQueue.main.async { self.activeShort = shown; self.activeFPS = rate; self.error = nil }
     }
 
     /// Tap-to-focus/expose. `point` is in device coordinates (0...1).
     func focus(_ point: CGPoint) {
         queue.async {
             guard let d = self.device, (try? d.lockForConfiguration()) != nil else { return }
+            // the front camera meters on the face by default and ignores the tapped point
+            d.automaticallyAdjustsFaceDrivenAutoExposureEnabled = false
+            d.isFaceDrivenAutoExposureEnabled = false
+            d.automaticallyAdjustsFaceDrivenAutoFocusEnabled = false
+            d.isFaceDrivenAutoFocusEnabled = false
             if d.isFocusPointOfInterestSupported && d.isFocusModeSupported(.continuousAutoFocus) {
                 d.focusPointOfInterest = point; d.focusMode = .continuousAutoFocus
             }
@@ -191,7 +206,13 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
     }
 
-    private func makeInputs(_ w: AVAssetWriter, width: Int, height: Int, hdr: Bool) {
+    private func makeInputs(_ w: AVAssetWriter, width srcW: Int, height srcH: Int, hdr: Bool) {
+        var width = srcW, height = srcH
+        if let o = outShort, min(srcW, srcH) > o {
+            let k = Double(o) / Double(min(srcW, srcH))
+            width = Int((Double(srcW) * k / 2).rounded()) * 2
+            height = Int((Double(srcH) * k / 2).rounded()) * 2
+        }
         // shortcut: fixed bits-per-pixel bitrate (capped); tune if takes look worse than the Camera app
         let bitrate = min(160_000_000, max(25_000_000, Int(Double(width * height) * fps * 0.25)))
         var compression: [String: Any] = [AVVideoAverageBitRateKey: bitrate,
@@ -205,6 +226,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
                                                    AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_2020]
         }
         settings[AVVideoCompressionPropertiesKey] = compression
+        if width != srcW { settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspectFill }
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         v.expectsMediaDataInRealTime = true
         let a = AVAssetWriterInput(mediaType: .audio,

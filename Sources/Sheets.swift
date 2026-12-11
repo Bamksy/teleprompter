@@ -21,7 +21,7 @@ struct StyleSheet: View {
                 .scrollContentBackground(.hidden)
                 .navigationTitle("Text box").navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.fraction(0.55), .large])
+        .presentationDetents([.fraction(0.45), .large])
         .presentationBackground(.ultraThinMaterial)
     }
 }
@@ -34,6 +34,7 @@ struct StyleControls: View {
             Stepper("Lines: \(p.boxLines)", value: $p.boxLines, in: 1...8)
             sliderRow("Text size", $p.fontSize, 5...40, step: 0.5)
             sliderRow("Distance from top", $p.boxTop, 0...200, unit: " pt")
+            sliderRow("Left / right", $p.boxX, -180...180, unit: " pt")
         }
         Section("Look") {
             Picker("Font", selection: $p.font) { ForEach(FontChoice.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
@@ -48,7 +49,9 @@ struct StyleControls: View {
             sliderRow("Background opacity", $p.bgOpacity, 0...1, step: 0.05)
         }
         Section("While you talk") {
-            Toggle("Follow my voice", isOn: $p.voiceFollow)
+            Picker("Scrolling", selection: $p.scrollMode) { ForEach(ScrollMode.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
+                .pickerStyle(.segmented)
+            if p.scrollMode == ScrollMode.auto.rawValue { sliderRow("Auto-scroll speed", $p.autoWPM, 60...260, step: 5, unit: " words/min") }
             Picker("Highlight", selection: $p.highlight) { ForEach(Highlight.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
         }
     }
@@ -77,7 +80,8 @@ struct SettingsSheet: View {
                 } header: { Text("Picture") } footer: { Text("Tap anywhere on the camera to focus and expose on that spot.") }
                 Section("Text box") {
                     Button("Size, font and colours…", action: openStyle)
-                    Toggle("Follow my voice", isOn: $p.voiceFollow)
+                    Picker("Scrolling", selection: $p.scrollMode) { ForEach(ScrollMode.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
+                    if p.scrollMode == ScrollMode.auto.rawValue { sliderRow("Auto-scroll speed", $p.autoWPM, 60...260, step: 5, unit: " words/min") }
                 }
                 Section {
                     if takes.takes.isEmpty { Text("No saved takes yet").foregroundStyle(.secondary) }
@@ -95,8 +99,11 @@ struct SettingsSheet: View {
                     }
                 } header: { Text("Saved takes") } footer: { Text("Picking takes to send to Google Drive comes in the next update.") }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
         }
+        .presentationDetents([.fraction(0.45), .large])
+        .presentationBackground(.ultraThinMaterial)
     }
 }
 

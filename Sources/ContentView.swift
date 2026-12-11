@@ -16,6 +16,9 @@ struct ContentView: View {
     @State private var countdown: Int?
     @State private var countdownTask: Task<Void, Never>?
     @State private var focusPoint: CGPoint?
+    @State private var focusTouch = 0            // bumps on every tap/drag; the square hides 2 s after the last one
+    @State private var dragStartBias: Double?
+    @State private var autoBase: (date: Date, pos: Int)?
     @State private var note: String?
 
     private var script: Script? { scripts.scripts.first { $0.id == prefs.p.scriptID } ?? scripts.scripts.first }
@@ -28,14 +31,32 @@ struct ContentView: View {
         ZStack {
             CameraPreview(session: cam.session) { layerPoint, devicePoint in
                 cam.focus(devicePoint)
+                prefs.p.exposure = 0          // like the Camera app: a new tap starts from neutral brightness
                 focusPoint = layerPoint
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if focusPoint == layerPoint { focusPoint = nil } }
+                touchFocus()
             }
             .ignoresSafeArea()
 
             if let f = focusPoint {
-                RoundedRectangle(cornerRadius: 4).stroke(.yellow, lineWidth: 1.5)
-                    .frame(width: 70, height: 70).position(f).ignoresSafeArea().allowsHitTesting(false)
+                // drag up/down anywhere near the square to brighten/darken
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 4).stroke(.yellow, lineWidth: 1.5).frame(width: 70, height: 70)
+                    Image(systemName: "sun.max.fill").foregroundStyle(.yellow).font(.system(size: 14))
+                        .offset(y: -CGFloat(prefs.p.exposure) * 20)
+                }
+                .frame(width: 180, height: 240)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 2)
+                    .onChanged { v in
+                        let start = dragStartBias ?? prefs.p.exposure
+                        dragStartBias = start
+                        prefs.p.exposure = ((start - v.translation.height / 80) * 10).rounded() / 10
+                        prefs.p.exposure = prefs.p.exposure.clamped(-3, 3)
+                        touchFocus()
+                    }
+                    .onEnded { _ in dragStartBias = nil })
+                .position(f)
+                .ignoresSafeArea()
             }
 
             VStack(spacing: 0) {
@@ -44,7 +65,11 @@ struct ContentView: View {
                         .font(.caption).foregroundStyle(.white).padding(.top, prefs.p.boxTop)
                 } else {
                     PrompterBox(words: follower.words, pos: follower.pos, locked: follower.locked, p: prefs.p,
-                                onTap: { sheet = .style }, onScrollTo: { follower.jump(to: $0) })
+                                onTap: { sheet = .style }, onScrollTo: { i in
+                                    follower.jump(to: i)
+                                    if autoBase != nil { autoBase = (Date(), i) }
+                                })
+                        .offset(x: prefs.p.boxX)
                         .padding(.top, prefs.p.boxTop)
                 }
                 Spacer()
@@ -98,7 +123,14 @@ struct ContentView: View {
         .task { await scripts.refresh() }
         .onChange(of: prefs.p.cameraKey) { cam.apply(prefs.p) }
         .onChange(of: section, initial: true) { loadSection() }
-        .onChange(of: speech.text) { if prefs.p.voiceFollow { follower.hear(speech.text) } }
+        .onChange(of: speech.text) { if prefs.p.scrollMode == ScrollMode.voice.rawValue { follower.hear(speech.text) } }
+        .onChange(of: prefs.p.autoWPM) { if autoBase != nil { autoBase = (Date(), follower.pos) } }
+        .onChange(of: cam.isRecording) { if !cam.isRecording { autoBase = nil } }
+        .onReceive(Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()) { now in
+            guard let b = autoBase else { return }
+            let i = b.pos + Int(now.timeIntervalSince(b.date) * prefs.p.autoWPM / 60)
+            if i != follower.pos { follower.jump(to: i) }
+        }
     }
 
     private func loadSection() {
@@ -161,6 +193,7 @@ struct ContentView: View {
     private func startNow() {
         follower.reset(transcript: speech.text)
         recStart = Date()
+        autoBase = prefs.p.scrollMode == ScrollMode.auto.rawValue ? (Date(), 0) : nil   // auto-scroll runs while recording
         let name = [script?.title, section?.name].compactMap { $0 }.joined(separator: "_")
             .replacingOccurrences(of: " ", with: "").lowercased()
         cam.startRecording(name: name.isEmpty ? "take" : name)
@@ -197,7 +230,13 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if note == s { note = nil } }
     }
 
-    private func resName(_ r: Int) -> String { r >= 2160 ? "4K" : r == 0 ? "…" : "\(r)p" }
+    private func resName(_ r: Int) -> String { r >= 2160 ? "4K" : r == 1440 ? "2K" : r == 0 ? "…" : "\(r)p" }
+
+    private func touchFocus() {
+        focusTouch += 1
+        let mine = focusTouch
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if focusTouch == mine { focusPoint = nil } }
+    }
 
     private func chip(_ s: String) -> some View {
         Text(s).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)

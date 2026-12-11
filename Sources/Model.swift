@@ -21,6 +21,10 @@ enum Highlight: String, CaseIterable {
     case word = "Current word lit", fade = "Read words fade", line = "Current line bold", none = "No highlight"
 }
 
+enum ScrollMode: String, CaseIterable {
+    case voice = "Follow voice", auto = "Auto-scroll", manual = "Manual"
+}
+
 struct Prefs: Codable, Equatable {
     // text box
     var boxWidth = 200.0
@@ -32,8 +36,10 @@ struct Prefs: Codable, Equatable {
     var bgHex = "#000000"
     var bgOpacity = 1.0
     var boxTop = 50.0          // points from the top edge of the screen
+    var boxX = 0.0             // sideways shift from centre
     var highlight = Highlight.word.rawValue
-    var voiceFollow = true
+    var scrollMode = ScrollMode.voice.rawValue
+    var autoWPM = 140.0        // auto-scroll speed, words per minute
     // camera
     var backCamera = false
     var mirror = true
@@ -54,8 +60,11 @@ struct Prefs: Codable, Equatable {
 final class PrefsStore: ObservableObject {
     @Published var p: Prefs { didSet { if let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: "prefs") } } }
     init() {
-        // shortcut: adding a field to Prefs resets saved settings to defaults once; fine for a one-user app
-        p = UserDefaults.standard.data(forKey: "prefs").flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()
+        // saved values laid over the defaults, so adding a setting in an update keeps all the others
+        let base = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Prefs()))) as? [String: Any] ?? [:]
+        let saved = UserDefaults.standard.data(forKey: "prefs").flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
+        let merged = base.merging(saved) { _, new in new }
+        p = (try? JSONSerialization.data(withJSONObject: merged)).flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()
     }
 }
 
@@ -145,7 +154,8 @@ final class ScriptStore: ObservableObject {
             for it in items.sorted(by: { $0.name > $1.name }) {
                 guard let u = it.download_url.flatMap(URL.init(string:)) else { continue }
                 let (t, _) = try await URLSession.shared.data(from: u)
-                remote.append(Script(id: "gh:" + it.name, title: String(it.name.dropLast(3)),
+                let title = String(it.name.dropLast(3)).replacingOccurrences(of: #"^\d{4}-\d{2}-\d{2}-"#, with: "", options: .regularExpression)
+                remote.append(Script(id: "gh:" + it.name, title: title,
                                      text: String(decoding: t, as: UTF8.self), remote: true))
             }
             scripts = remote + scripts.filter { !$0.remote }
