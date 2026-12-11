@@ -33,8 +33,8 @@ struct StyleControls: View {
             sliderRow("Width", $p.boxWidth, 30...400, unit: " pt")
             Stepper("Lines: \(p.boxLines)", value: $p.boxLines, in: 1...8)
             sliderRow("Text size", $p.fontSize, 5...40, step: 0.5)
-            sliderRow("Distance from top", $p.boxTop, 0...200, unit: " pt")
-            sliderRow("Left / right", $p.boxX, -180...180, unit: " pt")
+            sliderRow("Distance from camera", $p.boxTop, 0...200, unit: " pt")
+            sliderRow("Slide along the edge", $p.boxX, -180...180, unit: " pt")
         }
         Section("Look") {
             Picker("Font", selection: $p.font) { ForEach(FontChoice.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
@@ -112,6 +112,7 @@ struct ScriptsSheet: View {
     @Binding var p: Prefs
     @Environment(\.dismiss) private var dismiss
     @State private var pasting = false
+    @State private var editing: Script?
 
     var body: some View {
         NavigationStack {
@@ -134,6 +135,7 @@ struct ScriptsSheet: View {
                             }
                             .tint(.primary)
                         }
+                        Button("Edit script") { editing = s }
                         if !s.remote { Button("Delete this script", role: .destructive) { store.delete(s.id) } }
                     }
                 }
@@ -145,15 +147,24 @@ struct ScriptsSheet: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Paste new") { pasting = true } }
             }
             .sheet(isPresented: $pasting) { PasteSheet { title, text in store.add(title: title, text: text) } }
+            .sheet(item: $editing) { s in PasteSheet(title: s.title, text: s.text, heading: "Edit script") { store.update(s.id, title: $0, text: $1) } }
         }
     }
 }
 
 struct PasteSheet: View {
+    var heading = "New script"
     var save: (String, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var text = ""
+
+    init(title: String = "", text: String = "", heading: String = "New script", save: @escaping (String, String) -> Void) {
+        _title = State(initialValue: title)
+        _text = State(initialValue: text)
+        self.heading = heading
+        self.save = save
+    }
 
     var body: some View {
         NavigationStack {
@@ -164,7 +175,7 @@ struct PasteSheet: View {
                     Button("Paste from clipboard") { text = UIPasteboard.general.string ?? text }
                 } footer: { Text("Optional: a line \"BODY\" then the script, and a line \"HOOKS\" with one hook per line.") }
             }
-            .navigationTitle("New script").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(heading).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

@@ -2,7 +2,7 @@ import SwiftUI
 import AVFoundation
 import Photos
 
-enum SheetKind: String, Identifiable { case style, settings, scripts; var id: String { rawValue } }
+enum SheetKind: String, Identifiable { case style, settings, scripts, edit; var id: String { rawValue } }
 
 struct ContentView: View {
     @StateObject private var cam = Camera()
@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var focusPoint: CGPoint?
     @State private var focusTouch = 0            // bumps on every tap/drag; the square hides 2 s after the last one
     @State private var dragStartBias: Double?
+    @State private var camSide: Edge?            // nil in portrait; in landscape, the side the front camera is on
     @State private var autoBase: (date: Date, pos: Int)?
     @State private var note: String?
 
@@ -59,22 +60,29 @@ struct ContentView: View {
                 .ignoresSafeArea()
             }
 
-            VStack(spacing: 0) {
+            // portrait: under the camera at the top; landscape: beside the camera on its side edge
+            Group {
                 if follower.words.isEmpty {
                     Text(scripts.scripts.isEmpty ? "No scripts yet" : "")
-                        .font(.caption).foregroundStyle(.white).padding(.top, prefs.p.boxTop)
+                        .font(.caption).foregroundStyle(.white)
                 } else {
                     PrompterBox(words: follower.words, pos: follower.pos, locked: follower.locked, p: prefs.p,
                                 onTap: { sheet = .style }, onScrollTo: { i in
                                     follower.jump(to: i)
                                     if autoBase != nil { autoBase = (Date(), i) }
                                 })
-                        .offset(x: prefs.p.boxX)
-                        .padding(.top, prefs.p.boxTop)
+                        .onLongPressGesture { sheet = .edit }
                 }
-                Spacer()
             }
+            .offset(x: camSide == nil ? prefs.p.boxX : 0, y: camSide == nil ? 0 : prefs.p.boxX)
+            .padding(Edge.Set(camSide ?? .top), prefs.p.boxTop)
+            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                   alignment: camSide == .leading ? .leading : camSide == .trailing ? .trailing : .top)
             .ignoresSafeArea()
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                DispatchQueue.main.async { updateCamSide() }
+            }
+            .onAppear { updateCamSide() }
 
             if let n = countdown {
                 Text("\(n)").font(.system(size: 120, weight: .bold, design: .rounded)).foregroundStyle(.white)
@@ -110,6 +118,10 @@ struct ContentView: View {
         .sheet(item: $sheet) { kind in
             switch kind {
             case .style: StyleSheet(p: $prefs.p)
+            case .edit:
+                if let s = script {
+                    PasteSheet(title: s.title, text: s.text, heading: "Edit script") { scripts.update(s.id, title: $0, text: $1) }
+                }
             case .settings: SettingsSheet(p: $prefs.p, takes: takes, openStyle: { sheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheet = .style } })
             case .scripts: ScriptsSheet(store: scripts, p: $prefs.p)
             }
@@ -232,6 +244,14 @@ struct ContentView: View {
 
     private func resName(_ r: Int) -> String { r >= 2160 ? "4K" : r == 1440 ? "2K" : r == 0 ? "…" : "\(r)p" }
 
+    private func updateCamSide() {
+        switch (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.interfaceOrientation {
+        case .landscapeLeft: camSide = .trailing   // home side left, camera right
+        case .landscapeRight: camSide = .leading
+        default: camSide = nil
+        }
+    }
+
     private func touchFocus() {
         focusTouch += 1
         let mine = focusTouch
@@ -276,6 +296,17 @@ struct CameraPreview: UIViewRepresentable {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var preview: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
         var onTap: ((CGPoint, CGPoint) -> Void)?
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            // keep the preview upright when the screen rotates
+            let angle: CGFloat = switch window?.windowScene?.interfaceOrientation {
+            case .landscapeRight: 0
+            case .landscapeLeft: 180
+            case .portraitUpsideDown: 270
+            default: 90
+            }
+            if let c = preview.connection, c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
+        }
         @objc func tapped(_ g: UITapGestureRecognizer) {
             let p = g.location(in: self)
             onTap?(p, preview.captureDevicePointConverted(fromLayerPoint: p))

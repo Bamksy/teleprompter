@@ -235,9 +235,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         v.expectsMediaDataInRealTime = true
         var angle = rotation?.videoRotationAngleForHorizonLevelCapture ?? 90
-        if angle != 90 && angle != 270 { angle = 90 }   // phone flat or unknown: the app is portrait-only
-        // mirroring flips the landscape frame left-right, which reads upside down once turned upright: turn the other way
-        if mirrored { angle += 180 }
+        // mirroring flips the sensor frame left-right; turned to portrait that reads upside down, so turn the other way
+        if mirrored && (angle == 90 || angle == 270) { angle += 180 }
         if srcW > srcH { v.transform = CGAffineTransform(rotationAngle: angle * .pi / 180) }
         let a = AVAssetWriterInput(mediaType: .audio,
                                    outputSettings: audioOut.recommendedAudioSettingsForAssetWriter(writingTo: .mov))

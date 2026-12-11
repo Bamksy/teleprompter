@@ -106,6 +106,8 @@ struct Script: Codable, Identifiable, Hashable {
     var title: String
     var text: String
     var remote: Bool
+    var sha: String? = nil          // GitHub's version of the file
+    var editedFrom: String? = nil   // set when edited in the app: the GitHub version the edit started from
     var sections: [ScriptSection] { parseSections(text) }
 }
 
@@ -144,7 +146,8 @@ final class ScriptStore: ObservableObject {
 
     /// Pulls every scripts/*.md from the GitHub repo. Newest first when files are named YYYY-MM-DD-name.md.
     func refresh() async {
-        struct Item: Decodable { let name: String; let download_url: String? }
+        struct Item: Decodable { let name: String; let sha: String; let download_url: String? }
+        let old = Dictionary(scripts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         status = "Updating…"
         do {
             let api = URL(string: "https://api.github.com/repos/Bamksy/teleprompter/contents/scripts")!
@@ -152,11 +155,13 @@ final class ScriptStore: ObservableObject {
             let items = try JSONDecoder().decode([Item].self, from: d).filter { $0.name.hasSuffix(".md") }
             var remote: [Script] = []
             for it in items.sorted(by: { $0.name > $1.name }) {
+                // an in-app edit wins until the file changes on GitHub (e.g. edited via Jarvis/Telegram), then GitHub wins
+                if let o = old["gh:" + it.name], o.editedFrom == it.sha { remote.append(o); continue }
                 guard let u = it.download_url.flatMap(URL.init(string:)) else { continue }
                 let (t, _) = try await URLSession.shared.data(from: u)
                 let title = String(it.name.dropLast(3)).replacingOccurrences(of: #"^\d{4}-\d{2}-\d{2}-"#, with: "", options: .regularExpression)
                 remote.append(Script(id: "gh:" + it.name, title: title,
-                                     text: String(decoding: t, as: UTF8.self), remote: true))
+                                     text: String(decoding: t, as: UTF8.self), remote: true, sha: it.sha))
             }
             scripts = remote + scripts.filter { !$0.remote }
             save()
@@ -168,6 +173,14 @@ final class ScriptStore: ObservableObject {
 
     func add(title: String, text: String) {
         scripts.insert(Script(id: "local:" + UUID().uuidString, title: title, text: text, remote: false), at: 0)
+        save()
+    }
+
+    func update(_ id: String, title: String, text: String) {
+        guard let i = scripts.firstIndex(where: { $0.id == id }) else { return }
+        scripts[i].title = title
+        scripts[i].text = text
+        if scripts[i].remote { scripts[i].editedFrom = scripts[i].sha }
         save()
     }
 
