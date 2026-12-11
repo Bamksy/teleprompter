@@ -11,6 +11,8 @@ final class Speech: ObservableObject {
     private var task: SFSpeechRecognitionTask?
     private var running = false
     private var committed = ""
+    /// Rare script words (ZONULIN, TLR4...) the recognizer should expect. Applied on the next restart.
+    var hints: [String] = [] { didSet { lock.lock(); request?.endAudio(); lock.unlock() } }
 
     func start() {
         SFSpeechRecognizer.requestAuthorization { s in
@@ -28,6 +30,7 @@ final class Speech: ObservableObject {
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.addsPunctuation = false
+        req.contextualStrings = Array(hints.prefix(100))
         if r.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
         status = r.supportsOnDeviceRecognition ? "listening (on-device)" : "listening (server, may cut out)"
         lock.lock(); request = req; lock.unlock()

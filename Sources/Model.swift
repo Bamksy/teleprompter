@@ -1,0 +1,283 @@
+import SwiftUI
+
+// MARK: - Settings
+
+enum FontChoice: String, CaseIterable {
+    case system = "Default", rounded = "Rounded", serif = "Serif", avenir = "Avenir", mono = "Mono"
+    func ui(_ size: Double) -> UIFont {
+        let s = CGFloat(size)
+        let base = UIFont.systemFont(ofSize: s, weight: .semibold)
+        switch self {
+        case .system: return base
+        case .rounded: return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: s) } ?? base
+        case .serif: return base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: s) } ?? base
+        case .avenir: return UIFont(name: "AvenirNext-DemiBold", size: s) ?? base
+        case .mono: return .monospacedSystemFont(ofSize: s, weight: .medium)
+        }
+    }
+}
+
+enum Highlight: String, CaseIterable {
+    case word = "Current word lit", fade = "Read words fade", line = "Current line bold", none = "No highlight"
+}
+
+struct Prefs: Codable, Equatable {
+    // text box
+    var boxWidth = 200.0
+    var boxLines = 3
+    var fontSize = 13.0
+    var font = FontChoice.system.rawValue
+    var textHex = "#FFFFFF"
+    var accentHex = "#FFD60A"
+    var bgHex = "#000000"
+    var bgOpacity = 1.0
+    var boxTop = 50.0          // points from the top edge of the screen
+    var highlight = Highlight.word.rawValue
+    var voiceFollow = true
+    // camera
+    var backCamera = false
+    var mirror = true
+    var hdr = false
+    var resolution = 2160      // short side
+    var fps = 30.0
+    var exposure = 0.0
+    var autoWB = true
+    var warmth = 5500.0
+    var countdown = false
+    // script
+    var scriptID = ""
+    var section = 0
+
+    var cameraKey: String { "\(backCamera)\(mirror)\(hdr)\(resolution)\(fps)\(exposure)\(autoWB)\(warmth)" }
+}
+
+final class PrefsStore: ObservableObject {
+    @Published var p: Prefs { didSet { if let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: "prefs") } } }
+    init() {
+        // shortcut: adding a field to Prefs resets saved settings to defaults once; fine for a one-user app
+        p = UserDefaults.standard.data(forKey: "prefs").flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        var v: UInt64 = 0
+        Scanner(string: hex.replacingOccurrences(of: "#", with: "")).scanHexInt64(&v)
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+    var hex: String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
+        func c(_ x: CGFloat) -> Int { Int((min(max(x, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", c(r), c(g), c(b))
+    }
+}
+
+// MARK: - Takes
+
+struct Take: Codable, Identifiable {
+    var id = UUID()
+    var assetID: String
+    var script: String
+    var section: String
+    var date = Date()
+    var mb: Int
+    var uploaded = false
+}
+
+final class TakeStore: ObservableObject {
+    @Published var takes: [Take] { didSet { if let d = try? JSONEncoder().encode(takes) { UserDefaults.standard.set(d, forKey: "takes") } } }
+    init() { takes = UserDefaults.standard.data(forKey: "takes").flatMap { try? JSONDecoder().decode([Take].self, from: $0) } ?? [] }
+}
+
+// MARK: - Scripts
+
+struct Script: Codable, Identifiable, Hashable {
+    var id: String
+    var title: String
+    var text: String
+    var remote: Bool
+    var sections: [ScriptSection] { parseSections(text) }
+}
+
+struct ScriptSection: Hashable {
+    let name: String
+    let text: String
+}
+
+/// "BODY" header -> one Body section; every line under "HOOKS" -> its own Hook section. No headers -> one section.
+func parseSections(_ text: String) -> [ScriptSection] {
+    var body: [String] = [], hooks: [String] = []
+    var inHooks = false, sawHeader = false
+    for raw in text.components(separatedBy: .newlines) {
+        let t = raw.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty || t.hasPrefix("#") { continue }
+        let head = t.split(separator: " ").first.map(String.init) ?? ""
+        if head == "BODY" { inHooks = false; sawHeader = true; continue }
+        if head == "HOOKS" { inHooks = true; sawHeader = true; continue }
+        if inHooks { hooks.append(t) } else { body.append(t) }
+    }
+    var out: [ScriptSection] = []
+    if !body.isEmpty { out.append(.init(name: sawHeader ? "Body" : "Script", text: body.joined(separator: "\n"))) }
+    for (i, h) in hooks.enumerated() { out.append(.init(name: "Hook \(i + 1)", text: h)) }
+    return out
+}
+
+@MainActor
+final class ScriptStore: ObservableObject {
+    @Published var scripts: [Script] = []
+    @Published var status = ""
+    private let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("scripts.json")
+
+    init() { scripts = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Script].self, from: $0) } ?? [] }
+
+    private func save() { try? JSONEncoder().encode(scripts).write(to: file) }
+
+    /// Pulls every scripts/*.md from the GitHub repo. Newest first when files are named YYYY-MM-DD-name.md.
+    func refresh() async {
+        struct Item: Decodable { let name: String; let download_url: String? }
+        status = "Updating…"
+        do {
+            let api = URL(string: "https://api.github.com/repos/Bamksy/teleprompter/contents/scripts")!
+            let (d, _) = try await URLSession.shared.data(from: api)
+            let items = try JSONDecoder().decode([Item].self, from: d).filter { $0.name.hasSuffix(".md") }
+            var remote: [Script] = []
+            for it in items.sorted(by: { $0.name > $1.name }) {
+                guard let u = it.download_url.flatMap(URL.init(string:)) else { continue }
+                let (t, _) = try await URLSession.shared.data(from: u)
+                remote.append(Script(id: "gh:" + it.name, title: String(it.name.dropLast(3)),
+                                     text: String(decoding: t, as: UTF8.self), remote: true))
+            }
+            scripts = remote + scripts.filter { !$0.remote }
+            save()
+            status = ""
+        } catch {
+            status = "Offline: showing saved scripts"
+        }
+    }
+
+    func add(title: String, text: String) {
+        scripts.insert(Script(id: "local:" + UUID().uuidString, title: title, text: text, remote: false), at: 0)
+        save()
+    }
+
+    func delete(_ id: String) { scripts.removeAll { $0.id == id }; save() }
+}
+
+// MARK: - Words + voice follow
+
+struct Word {
+    let text: String     // as shown
+    let norm: String     // lowercase letters/digits, for matching
+    let weight: Double   // 0 = filler; rare words and CAPS terms weigh more
+    let newLine: Bool    // first word of a script line
+}
+
+let stopWords: Set<String> = ["a", "an", "the", "and", "or", "but", "so", "to", "of", "in", "on", "at", "by", "for", "with", "from",
+    "is", "are", "was", "were", "be", "been", "it", "its", "this", "that", "these", "those", "there", "their", "they", "them",
+    "i", "im", "me", "my", "you", "your", "we", "our", "he", "she", "his", "her", "do", "does", "did", "dont", "not", "no",
+    "yes", "if", "then", "than", "as", "up", "down", "out", "into", "about", "just", "like", "really", "very", "can", "will",
+    "would", "could", "should", "have", "has", "had", "what", "when", "why", "how", "which", "who", "all", "some", "any",
+    "more", "less", "one", "two", "way", "ways", "thats", "okay", "um", "uh", "yeah", "get", "got", "go", "know", "now"]
+
+func normalize(_ s: String) -> String {
+    String(String.UnicodeScalarView(s.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }))
+}
+
+func makeWords(_ text: String) -> [Word] {
+    var raw: [(String, Bool)] = []
+    for line in text.components(separatedBy: "\n") {
+        for (i, tok) in line.split(whereSeparator: \.isWhitespace).enumerated() { raw.append((String(tok), i == 0)) }
+    }
+    let norms = raw.map { normalize($0.0) }
+    var counts: [String: Int] = [:]
+    for n in norms where !n.isEmpty { counts[n, default: 0] += 1 }
+    return zip(raw, norms).map { r, n in
+        var w = 0.0
+        if !n.isEmpty && !stopWords.contains(n) {
+            w = 1
+            let c = counts[n] ?? 1
+            if c == 1 { w += 1 } else if c == 2 { w += 0.5 }
+            let letters = r.0.filter(\.isLetter)
+            if letters.count >= 2 && letters == letters.uppercased() { w += 1 }
+        }
+        return Word(text: r.0 == "--" ? "–" : r.0, norm: n, weight: w, newLine: r.1)
+    }
+}
+
+/// Same word, or same stem ("cytokine" / "cytokines", "microglia" / "microglial").
+func similar(_ a: String, _ b: String) -> Bool {
+    if a == b { return true }
+    let m = min(a.count, b.count)
+    guard m >= 4 else { return false }
+    return zip(a, b).prefix { $0 == $1 }.count >= max(4, m - 2)
+}
+
+func tokens(_ transcript: String) -> [String] {
+    transcript.split(whereSeparator: \.isWhitespace).map { normalize(String($0)) }.filter { !$0.isEmpty }
+}
+
+/// Tracks where Banks is in the script from what he says.
+/// - Locked at the start until he says the opening words (off-script chat doesn't move it).
+/// - Then follows forward within a short window, ignoring ad-libs.
+/// - Jumps anywhere only when two different rare script words are heard close together.
+final class Follower: ObservableObject {
+    @Published private(set) var pos = 0
+    @Published private(set) var locked = true
+    @Published private(set) var words: [Word] = []
+    private var processed = 0
+    private var unmatched: [String] = []
+
+    func load(_ w: [Word], transcript: String) { words = w; reset(transcript: transcript) }
+
+    func reset(transcript: String) {
+        pos = 0; locked = true; unmatched = []
+        processed = tokens(transcript).count
+    }
+
+    func jump(to i: Int) { guard !words.isEmpty else { return }; pos = i.clamped(0, words.count - 1); locked = false; unmatched = [] }
+
+    func hear(_ transcript: String) {
+        guard !words.isEmpty else { return }
+        let all = tokens(transcript)
+        processed = min(processed, max(0, all.count - 1))
+        let fresh = Array(all[processed...])
+        processed = max(0, all.count - 1)   // the last word is still being revised: look at it again next time
+        guard !fresh.isEmpty else { return }
+        if locked { unlock(Array(all.suffix(8))); return }
+        for s in fresh where !stopWords.contains(s) {
+            if let j = next(s, from: pos, to: pos + 20) { pos = j }
+            else if !unmatched.contains(s) { unmatched = Array((unmatched + [s]).suffix(8)) }
+        }
+        strongJump()
+    }
+
+    private func next(_ s: String, from: Int, to: Int) -> Int? {
+        let hi = min(words.count - 1, to)
+        guard from <= hi else { return nil }
+        return (from...hi).first { words[$0].weight > 0 && similar(s, words[$0].norm) }
+    }
+
+    private func unlock(_ recent: [String]) {
+        let opening = Set(words.prefix(16).filter { $0.weight > 0 }.map(\.norm))
+        var last = -1, hits = Set<String>()
+        for s in recent where !stopWords.contains(s) {
+            if let j = next(s, from: last + 1, to: 15) { last = j; hits.insert(words[j].norm) }
+        }
+        if hits.count >= min(2, opening.count), last >= 0 { pos = last; locked = false }
+    }
+
+    private func strongJump() {
+        var cands: [(j: Int, s: String)] = []
+        for s in unmatched {
+            for (j, w) in words.enumerated() where w.weight >= 2 && (j < pos - 3 || j > pos + 20) && similar(s, w.norm) {
+                cands.append((j, s))
+            }
+        }
+        for a in cands {
+            for b in cands where b.s != a.s && abs(a.j - b.j) <= 15 {
+                pos = max(a.j, b.j); unmatched = []; return
+            }
+        }
+    }
+}

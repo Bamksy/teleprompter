@@ -24,6 +24,7 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSCameraUsageDescription: Films you while you read your script.
+        NSPhotoLibraryAddUsageDescription: Saves your takes to your camera roll.
         NSMicrophoneUsageDescription: Records your voice and follows your place in the script.
         NSSpeechRecognitionUsageDescription: Follows your voice to keep the script in the right place.
     settings:

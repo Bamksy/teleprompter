@@ -1,0 +1,170 @@
+import SwiftUI
+
+private func sliderRow(_ title: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, step: Double = 1, unit: String = "") -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+        HStack {
+            Text(title)
+            Spacer()
+            Text((step < 1 ? String(format: "%.1f", v.wrappedValue) : "\(Int(v.wrappedValue))") + unit)
+                .monospacedDigit().foregroundStyle(.secondary)
+        }
+        Slider(value: v, in: r, step: step)
+    }
+}
+
+/// Opened by tapping the text box. Half-height and see-through so the box stays visible while you tune it.
+struct StyleSheet: View {
+    @Binding var p: Prefs
+    var body: some View {
+        NavigationStack {
+            Form { StyleControls(p: $p) }
+                .scrollContentBackground(.hidden)
+                .navigationTitle("Text box").navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.fraction(0.55), .large])
+        .presentationBackground(.ultraThinMaterial)
+    }
+}
+
+struct StyleControls: View {
+    @Binding var p: Prefs
+    var body: some View {
+        Section("Size and place") {
+            sliderRow("Width", $p.boxWidth, 30...400, unit: " pt")
+            Stepper("Lines: \(p.boxLines)", value: $p.boxLines, in: 1...8)
+            sliderRow("Text size", $p.fontSize, 5...40, step: 0.5)
+            sliderRow("Distance from top", $p.boxTop, 0...200, unit: " pt")
+        }
+        Section("Look") {
+            Picker("Font", selection: $p.font) { ForEach(FontChoice.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
+            ColorPicker("Text colour", selection: Binding(get: { Color(hex: p.textHex) }, set: { p.textHex = $0.hex }), supportsOpacity: false)
+            ColorPicker("Highlight colour", selection: Binding(get: { Color(hex: p.accentHex) }, set: { p.accentHex = $0.hex }), supportsOpacity: false)
+            ColorPicker("Background", selection: Binding(get: { Color(hex: p.bgHex) }, set: { p.bgHex = $0.hex }), supportsOpacity: false)
+            Picker("Background", selection: Binding(get: { p.bgOpacity >= 0.99 ? 0 : p.bgOpacity <= 0.01 ? 2 : 1 },
+                                                     set: { p.bgOpacity = [1.0, 0.5, 0.0][$0] })) {
+                Text("Solid").tag(0); Text("See-through").tag(1); Text("Clear").tag(2)
+            }
+            .pickerStyle(.segmented)
+            sliderRow("Background opacity", $p.bgOpacity, 0...1, step: 0.05)
+        }
+        Section("While you talk") {
+            Toggle("Follow my voice", isOn: $p.voiceFollow)
+            Picker("Highlight", selection: $p.highlight) { ForEach(Highlight.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
+        }
+    }
+}
+
+struct SettingsSheet: View {
+    @Binding var p: Prefs
+    @ObservedObject var takes: TakeStore
+    var openStyle: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Camera") {
+                    Picker("Camera", selection: $p.backCamera) { Text("Front").tag(false); Text("Back").tag(true) }
+                        .pickerStyle(.segmented)
+                    Toggle("Mirror video", isOn: $p.mirror)
+                    Toggle("HDR", isOn: $p.hdr)
+                    Toggle("3-second countdown", isOn: $p.countdown)
+                }
+                Section {
+                    sliderRow("Exposure", $p.exposure, -3...3, step: 0.1)
+                    Button("Reset exposure") { p.exposure = 0 }.disabled(p.exposure == 0)
+                    Toggle("Auto white balance", isOn: $p.autoWB)
+                    if !p.autoWB { sliderRow("Warmth", $p.warmth, 3000...9000, step: 100, unit: " K") }
+                } header: { Text("Picture") } footer: { Text("Tap anywhere on the camera to focus and expose on that spot.") }
+                Section("Text box") {
+                    Button("Size, font and colours…", action: openStyle)
+                    Toggle("Follow my voice", isOn: $p.voiceFollow)
+                }
+                Section {
+                    if takes.takes.isEmpty { Text("No saved takes yet").foregroundStyle(.secondary) }
+                    ForEach(Dictionary(grouping: takes.takes, by: \.script).sorted { $0.key < $1.key }, id: \.key) { script, list in
+                        DisclosureGroup("\(script.isEmpty ? "No script" : script) (\(list.count))") {
+                            ForEach(list) { t in
+                                HStack {
+                                    Text(t.section)
+                                    Spacer()
+                                    Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(t.mb) MB")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                } header: { Text("Saved takes") } footer: { Text("Picking takes to send to Google Drive comes in the next update.") }
+            }
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+struct ScriptsSheet: View {
+    @ObservedObject var store: ScriptStore
+    @Binding var p: Prefs
+    @Environment(\.dismiss) private var dismiss
+    @State private var pasting = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !store.status.isEmpty { Text(store.status).font(.caption).foregroundStyle(.secondary) }
+                ForEach(store.scripts) { s in
+                    Section(s.remote ? s.title : "\(s.title) (pasted)") {
+                        ForEach(Array(s.sections.enumerated()), id: \.offset) { i, sec in
+                            Button {
+                                p.scriptID = s.id; p.section = i; dismiss()
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(sec.name).font(.subheadline.bold())
+                                        Text(sec.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    if p.scriptID == s.id && p.section == i { Image(systemName: "checkmark") }
+                                }
+                            }
+                            .tint(.primary)
+                        }
+                        if !s.remote { Button("Delete this script", role: .destructive) { store.delete(s.id) } }
+                    }
+                }
+            }
+            .refreshable { await store.refresh() }
+            .navigationTitle("Scripts").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button { Task { await store.refresh() } } label: { Image(systemName: "arrow.clockwise") } }
+                ToolbarItem(placement: .topBarTrailing) { Button("Paste new") { pasting = true } }
+            }
+            .sheet(isPresented: $pasting) { PasteSheet { title, text in store.add(title: title, text: text) } }
+        }
+    }
+}
+
+struct PasteSheet: View {
+    var save: (String, String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Title", text: $title)
+                Section {
+                    TextEditor(text: $text).frame(minHeight: 260)
+                    Button("Paste from clipboard") { text = UIPasteboard.general.string ?? text }
+                } footer: { Text("Optional: a line \"BODY\" then the script, and a line \"HOOKS\" with one hook per line.") }
+            }
+            .navigationTitle("New script").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save(title.isEmpty ? "Untitled" : title, text); dismiss() }
+                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+}

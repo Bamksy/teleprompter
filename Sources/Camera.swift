@@ -1,147 +1,199 @@
 import AVFoundation
 import VideoToolbox
 
-struct CamFormat: Identifiable, Hashable {
-    let id: Int          // index into device.formats
-    let width: Int32
-    let height: Int32
+struct CamFormat: Hashable {
+    let index: Int       // into device.formats
+    let short: Int       // 720 / 1080 / 2160
     let maxFPS: Double
-    let hdr: Bool        // 10-bit format, recorded as HLG HDR
-    var label: String { "\(width)×\(height) · up to \(Int(maxFPS)) fps\(hdr ? " · HDR" : "")" }
+    let hdr: Bool        // 10-bit, recorded as HLG HDR
 }
 
-/// Front camera + mic. Records with AVAssetWriter so the same mic buffers can also feed speech recognition.
+/// Camera + mic. Records with AVAssetWriter so the same mic buffers also feed speech recognition.
 final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
-    @Published var formats: [CamFormat] = []
-    @Published var selected: CamFormat?
-    @Published var fps: Double = 30
-    @Published var mirror = true
-    @Published var isRecording = false
+    @Published private(set) var formats: [CamFormat] = []
+    @Published private(set) var activeShort = 0
+    @Published private(set) var activeFPS = 0.0
+    @Published private(set) var isRecording = false
     @Published var lastTake: URL?
     @Published var error: String?
 
     var onAudio: ((CMSampleBuffer) -> Void)?
 
+    // everything below is touched only on `queue`
+    private let queue = DispatchQueue(label: "capture")
     private var device: AVCaptureDevice?
+    private var videoInput: AVCaptureDeviceInput?
     private let videoOut = AVCaptureVideoDataOutput()
     private let audioOut = AVCaptureAudioDataOutput()
-    private let queue = DispatchQueue(label: "capture")
-    // touched only on `queue`
+    private var formatsQ: [CamFormat] = []
+    private var fps = 30.0
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
     private var recording = false
     private var started = false
 
-    func start() {
+    func resolutions(hdr: Bool) -> [Int] { Array(Set(formats.filter { $0.hdr == hdr }.map(\.short))).sorted() }
+    func fpsOptions(short: Int, hdr: Bool) -> [Double] {
+        let m = formats.filter { $0.hdr == hdr && $0.short == short }.map(\.maxFPS).max() ?? 30
+        return [24, 25, 30, 60, 120].filter { $0 <= m }
+    }
+
+    func start(_ p: Prefs) {
         Task {
             let cam = await AVCaptureDevice.requestAccess(for: .video)
             let mic = await AVCaptureDevice.requestAccess(for: .audio)
             guard cam && mic else { return report("Camera or microphone permission is off (Settings → Prompter).") }
-            queue.async { self.configure() }
+            queue.async {
+                self.session.beginConfiguration()
+                self.session.automaticallyConfiguresCaptureDeviceForWideColor = false
+                if let mic = AVCaptureDevice.default(for: .audio), let a = try? AVCaptureDeviceInput(device: mic), self.session.canAddInput(a) {
+                    self.session.addInput(a)
+                } else { self.report("Microphone not available.") }
+                self.videoOut.alwaysDiscardsLateVideoFrames = false
+                self.videoOut.setSampleBufferDelegate(self, queue: self.queue)
+                self.audioOut.setSampleBufferDelegate(self, queue: self.queue)
+                if self.session.canAddOutput(self.videoOut) { self.session.addOutput(self.videoOut) }
+                if self.session.canAddOutput(self.audioOut) { self.session.addOutput(self.audioOut) }
+                self.session.commitConfiguration()
+                self.applyNow(p)
+                self.session.startRunning()
+            }
         }
     }
 
     private func report(_ msg: String) { DispatchQueue.main.async { self.error = msg } }
 
-    private func configure() {
-        session.beginConfiguration()
-        session.automaticallyConfiguresCaptureDeviceForWideColor = false
-        guard let dev = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
-              let vInput = try? AVCaptureDeviceInput(device: dev), session.canAddInput(vInput),
-              let mic = AVCaptureDevice.default(for: .audio),
-              let aInput = try? AVCaptureDeviceInput(device: mic), session.canAddInput(aInput)
-        else { session.commitConfiguration(); return report("Front camera or microphone not available.") }
-        session.addInput(vInput)
-        session.addInput(aInput)
-        videoOut.alwaysDiscardsLateVideoFrames = false
-        videoOut.setSampleBufferDelegate(self, queue: queue)
-        audioOut.setSampleBufferDelegate(self, queue: queue)
-        if session.canAddOutput(videoOut) { session.addOutput(videoOut) }
-        if session.canAddOutput(audioOut) { session.addOutput(audioOut) }
-        session.commitConfiguration()
-        device = dev
-
-        var seen = Set<String>()
-        let list: [CamFormat] = dev.formats.enumerated().compactMap { i, f in
+    private static func formats(of dev: AVCaptureDevice) -> [CamFormat] {
+        var seen = Set<CamFormat>()
+        return dev.formats.enumerated().compactMap { i, f -> CamFormat? in
             let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
             let sub = CMFormatDescriptionGetMediaSubType(f.formatDescription)
             let hdr = sub == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
-            guard hdr || sub == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange else { return nil }
-            let maxFPS = f.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 30
-            let key = "\(d.width)x\(d.height)@\(maxFPS)\(hdr)"
-            guard seen.insert(key).inserted else { return nil }
-            return CamFormat(id: i, width: d.width, height: d.height, maxFPS: maxFPS, hdr: hdr)
-        }.sorted { ($0.width, $0.maxFPS, $0.hdr ? 1 : 0) > ($1.width, $1.maxFPS, $1.hdr ? 1 : 0) }
-
-        session.startRunning()
-        DispatchQueue.main.async { self.formats = list }
-        // default: best 8-bit format that does 30 fps
-        if let def = list.first(where: { !$0.hdr && $0.maxFPS >= 30 }) ?? list.first { apply(def, fps: 30, mirror: true) }
+            guard hdr || sub == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                  abs(Double(d.width) / Double(d.height) - 16.0 / 9.0) < 0.01 else { return nil }   // 16:9 only
+            let c = CamFormat(index: i, short: Int(min(d.width, d.height)),
+                              maxFPS: f.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 30, hdr: hdr)
+            let key = CamFormat(index: 0, short: c.short, maxFPS: c.maxFPS, hdr: c.hdr)
+            return seen.insert(key).inserted ? c : nil
+        }
     }
 
-    func apply(_ f: CamFormat, fps wanted: Double, mirror: Bool) {
-        queue.async {
-            guard let dev = self.device, !self.recording else { return }
-            let fps = min(wanted, f.maxFPS)
-            do {
-                try dev.lockForConfiguration()
-                dev.activeFormat = dev.formats[f.id]
-                let t = CMTime(value: 1, timescale: CMTimeScale(fps))
+    func apply(_ p: Prefs) { queue.async { self.applyNow(p) } }
+
+    private func applyNow(_ p: Prefs) {
+        guard !recording else { return }
+        let position: AVCaptureDevice.Position = p.backCamera ? .back : .front
+        if device?.position != position {
+            guard let dev = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+                  let input = try? AVCaptureDeviceInput(device: dev) else { return report("That camera is not available.") }
+            session.beginConfiguration()
+            if let old = videoInput { session.removeInput(old) }
+            guard session.canAddInput(input) else { session.commitConfiguration(); return report("Could not switch camera.") }
+            session.addInput(input)
+            session.commitConfiguration()
+            videoInput = input
+            device = dev
+            formatsQ = Camera.formats(of: dev)
+            let list = formatsQ
+            DispatchQueue.main.async { self.formats = list }
+        }
+        guard let dev = device else { return }
+        let same = formatsQ.filter { $0.hdr == p.hdr }
+        // lowest max-fps format that still does the wanted fps = best quality (high-fps formats are often binned)
+        guard let pick = same.filter({ $0.short == p.resolution && $0.maxFPS >= p.fps }).min(by: { $0.maxFPS < $1.maxFPS })
+                ?? same.filter({ $0.short == p.resolution }).max(by: { $0.maxFPS < $1.maxFPS })
+                ?? same.max(by: { $0.short < $1.short }) ?? formatsQ.first else { return report("No usable camera format.") }
+        let rate = min(p.fps, pick.maxFPS)
+        do {
+            try dev.lockForConfiguration()
+            let f = dev.formats[pick.index]
+            if dev.activeFormat != f { dev.activeFormat = f }
+            let t = CMTime(value: 1, timescale: CMTimeScale(rate))
+            if dev.activeVideoMinFrameDuration != t {
                 dev.activeVideoMinFrameDuration = t
                 dev.activeVideoMaxFrameDuration = t
-                if f.hdr, dev.activeFormat.supportedColorSpaces.contains(.HLG_BT2020) {
-                    dev.activeColorSpace = .HLG_BT2020
-                } else {
-                    dev.activeColorSpace = .sRGB
-                }
-                dev.unlockForConfiguration()
-            } catch { return self.report("Could not set camera format: \(error.localizedDescription)") }
-            self.videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String:
-                f.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
-            if let c = self.videoOut.connection(with: .video) {
-                if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }  // portrait frames
-                if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = mirror }
             }
-            DispatchQueue.main.async { self.selected = f; self.fps = fps; self.mirror = mirror }
+            let space: AVCaptureColorSpace = pick.hdr && f.supportedColorSpaces.contains(.HLG_BT2020) ? .HLG_BT2020 : .sRGB
+            if dev.activeColorSpace != space { dev.activeColorSpace = space }
+            dev.setExposureTargetBias(Float(p.exposure).clamped(dev.minExposureTargetBias, dev.maxExposureTargetBias))
+            if p.autoWB {
+                if dev.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { dev.whiteBalanceMode = .continuousAutoWhiteBalance }
+            } else if dev.isLockingWhiteBalanceWithCustomDeviceGainsSupported {
+                // telling the camera the light is bluer (higher K) makes the picture warmer
+                var g = dev.deviceWhiteBalanceGains(for: .init(temperature: Float(p.warmth), tint: 0))
+                let m = dev.maxWhiteBalanceGain
+                g.redGain = g.redGain.clamped(1, m); g.greenGain = g.greenGain.clamped(1, m); g.blueGain = g.blueGain.clamped(1, m)
+                dev.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
+            }
+            dev.unlockForConfiguration()
+        } catch { return report("Could not set camera: \(error.localizedDescription)") }
+        fps = rate
+        let pixel = pick.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        if (videoOut.videoSettings?[kCVPixelBufferPixelFormatTypeKey as String] as? OSType) != pixel {
+            videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: pixel]
+        }
+        if let c = videoOut.connection(with: .video) {
+            if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }   // portrait frames
+            if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
+        }
+        DispatchQueue.main.async { self.activeShort = pick.short; self.activeFPS = rate; self.error = nil }
+    }
+
+    /// Tap-to-focus/expose. `point` is in device coordinates (0...1).
+    func focus(_ point: CGPoint) {
+        queue.async {
+            guard let d = self.device, (try? d.lockForConfiguration()) != nil else { return }
+            if d.isFocusPointOfInterestSupported && d.isFocusModeSupported(.continuousAutoFocus) {
+                d.focusPointOfInterest = point; d.focusMode = .continuousAutoFocus
+            }
+            if d.isExposurePointOfInterestSupported && d.isExposureModeSupported(.continuousAutoExposure) {
+                d.exposurePointOfInterest = point; d.exposureMode = .continuousAutoExposure
+            }
+            d.unlockForConfiguration()
         }
     }
 
-    func toggleRecord() { queue.async { self.recording ? self.stopRec() : self.startRec() } }
-
-    private func startRec() {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let url = dir.appendingPathComponent("take_\(Int(Date().timeIntervalSince1970)).mov")
-        do { writer = try AVAssetWriter(outputURL: url, fileType: .mov) }
-        catch { return report("Could not start recording: \(error.localizedDescription)") }
-        started = false
-        recording = true
-        DispatchQueue.main.async { self.isRecording = true; self.lastTake = nil }
+    func startRecording(name: String) {
+        queue.async {
+            guard !self.recording else { return }
+            let dir = FileManager.default.temporaryDirectory
+            let stamp = Int(Date().timeIntervalSince1970)
+            let url = dir.appendingPathComponent("\(name)_\(stamp).mov")
+            do { self.writer = try AVAssetWriter(outputURL: url, fileType: .mov) }
+            catch { return self.report("Could not start recording: \(error.localizedDescription)") }
+            self.started = false
+            self.recording = true
+            DispatchQueue.main.async { self.isRecording = true; self.lastTake = nil }
+        }
     }
 
-    private func stopRec() {
-        recording = false
-        guard let w = writer, started else {
-            writer = nil
-            DispatchQueue.main.async { self.isRecording = false }
-            return
-        }
-        vIn?.markAsFinished()
-        aIn?.markAsFinished()
-        writer = nil; vIn = nil; aIn = nil
-        w.finishWriting {
-            DispatchQueue.main.async {
-                self.isRecording = false
-                if w.status == .completed { self.lastTake = w.outputURL }
-                else { self.error = "Recording failed: \(w.error?.localizedDescription ?? "unknown")" }
+    func stopRecording() {
+        queue.async {
+            guard self.recording else { return }
+            self.recording = false
+            guard let w = self.writer, self.started else {
+                self.writer = nil
+                DispatchQueue.main.async { self.isRecording = false }
+                return
+            }
+            self.vIn?.markAsFinished()
+            self.aIn?.markAsFinished()
+            self.writer = nil; self.vIn = nil; self.aIn = nil
+            w.finishWriting {
+                DispatchQueue.main.async {
+                    self.isRecording = false
+                    if w.status == .completed { self.lastTake = w.outputURL }
+                    else { self.error = "Recording failed: \(w.error?.localizedDescription ?? "unknown")" }
+                }
             }
         }
     }
 
     private func makeInputs(_ w: AVAssetWriter, width: Int, height: Int, hdr: Bool) {
-        // shortcut: fixed bits-per-pixel bitrate; tune in Stage 4 after comparing with the Camera app
-        let bitrate = max(25_000_000, Int(Double(width * height) * fps * 0.25))
+        // shortcut: fixed bits-per-pixel bitrate (capped); tune if takes look worse than the Camera app
+        let bitrate = min(160_000_000, max(25_000_000, Int(Double(width * height) * fps * 0.25)))
         var compression: [String: Any] = [AVVideoAverageBitRateKey: bitrate,
                                           AVVideoExpectedSourceFrameRateKey: Int(fps)]
         var settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc,
@@ -184,4 +236,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             a.append(sb)
         }
     }
+}
+
+extension Comparable {
+    func clamped(_ lo: Self, _ hi: Self) -> Self { min(max(self, lo), hi) }
 }
