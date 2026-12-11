@@ -10,18 +10,18 @@ Adding a script never needs an app build (Codemagic ignores `scripts/**` and `*.
 - Same name again = update that script (overwrite it).
 - Plain text, UTF-8. Lines starting with `#` are ignored.
 
-## Format (same cue format as the reel scripts)
+## Format (full sentences, decided 2026-12-11)
 ```
 BODY
-Brain has own immune cells -- MICROGLIA
-Super sensitive -- pick up inflammation at PICOGRAM level
+Your brain has its own immune cells, called MICROGLIA.
+They're super sensitive and pick up inflammation at the PICOGRAM level.
 ...
 
 HOOKS
 First hook, one line, said as written.
 Second hook.
 ```
-- `BODY` line, then the body cues. Short lines, KEY TERMS in CAPS, `--` between cause and effect, no numbering.
+- `BODY` line, then the body: full sentences in Banks's voice, one sentence per line, KEY TERMS in CAPS. No arrows, no numbering.
 - `HOOKS` line, then **one hook per line**. Each becomes its own take (Hook 1, Hook 2, ...).
 - Without BODY/HOOKS headers the whole file is one section.
 - Voice follow keys on the CAPS terms and words used only once, so keep key terms in CAPS.
