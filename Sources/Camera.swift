@@ -30,7 +30,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var fps = 30.0
     private var outShort: Int?   // scale the recording down to this short side (2K)
     private var mirrored = true
-    private var rotation: AVCaptureDevice.RotationCoordinator?
+    /// quarter turns the saved video gets on top of upright portrait (the Rotate button), 0...3
+    var turns = 0
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
@@ -104,7 +105,6 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             session.commitConfiguration()
             videoInput = input
             device = dev
-            rotation = AVCaptureDevice.RotationCoordinator(device: dev, previewLayer: nil)
             formatsQ = Camera.formats(of: dev)
             let list = formatsQ
             DispatchQueue.main.async { self.formats = list }
@@ -234,10 +234,11 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         if width != srcW { settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspectFill }
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         v.expectsMediaDataInRealTime = true
-        var angle = rotation?.videoRotationAngleForHorizonLevelCapture ?? 90
-        // mirroring flips the sensor frame left-right; turned to portrait that reads upside down, so turn the other way
-        if mirrored && (angle == 90 || angle == 270) { angle += 180 }
-        if srcW > srcH { v.transform = CGAffineTransform(rotationAngle: angle * .pi / 180) }
+        // frames arrive sensor-landscape; 90 deg makes them upright portrait. No guessing from the phone's sensors.
+        var angle = 90.0 + 90.0 * Double(turns)
+        // the mirror flips the sensor frame left-right, which reads upside down once turned to portrait: turn the other way
+        if mirrored { angle += 180 }
+        v.transform = CGAffineTransform(rotationAngle: angle * .pi / 180)
         let a = AVAssetWriterInput(mediaType: .audio,
                                    outputSettings: audioOut.recommendedAudioSettingsForAssetWriter(writingTo: .mov))
         a.expectsMediaDataInRealTime = true

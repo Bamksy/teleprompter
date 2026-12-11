@@ -42,7 +42,8 @@ struct Prefs: Codable, Equatable {
     var autoWPM = 140.0        // auto-scroll speed, words per minute
     // camera
     var backCamera = false
-    var mirror = true
+    var mirror = true          // saved video only; the on-screen preview stays like a mirror
+    var turns = 0              // Rotate button: quarter turns of the saved video
     var hdr = false
     var resolution = 2160      // short side
     var fps = 30.0
@@ -182,6 +183,21 @@ final class ScriptStore: ObservableObject {
         scripts[i].text = text
         if scripts[i].remote { scripts[i].editedFrom = scripts[i].sha }
         save()
+    }
+
+    /// Replace one part (Body or a Hook) and rebuild the script text in the BODY / HOOKS format.
+    func updateSection(_ id: String, index: Int, text: String) {
+        guard let s = scripts.first(where: { $0.id == id }) else { return }
+        var parts = s.sections
+        guard parts.indices.contains(index) else { return }
+        let new = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        parts[index] = ScriptSection(name: parts[index].name,
+                                     text: parts[index].name.hasPrefix("Hook") ? new.replacingOccurrences(of: "\n", with: " ") : new)  // a hook is one line
+        let hooks = parts.filter { $0.name.hasPrefix("Hook") }.map(\.text)
+        let body = parts.first { !$0.name.hasPrefix("Hook") }?.text ?? ""
+        let full = hooks.isEmpty && parts.first?.name == "Script" ? body
+            : "BODY\n" + body + (hooks.isEmpty ? "" : "\n\nHOOKS\n" + hooks.joined(separator: "\n"))
+        update(id, title: s.title, text: full)
     }
 
     func delete(_ id: String) { scripts.removeAll { $0.id == id }; save() }

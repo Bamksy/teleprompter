@@ -180,6 +180,22 @@ struct ContentView: View {
             .animation(.smooth(duration: 0.2), value: cam.isRecording)
             Spacer()
 
+            // Rotate: quarter turn per tap for the saved video; the icon shows which way it will be
+            Button { prefs.p.turns = (prefs.p.turns + 1) % 4 } label: {
+                Image(systemName: "rectangle.portrait.and.arrow.forward").font(.system(size: 15, weight: .semibold))
+                    .rotationEffect(.degrees(Double(prefs.p.turns) * 90))
+                    .foregroundStyle(prefs.p.turns == 0 ? .white : .yellow)
+                    .frame(width: 36, height: 36).background(.black.opacity(0.55), in: Circle())
+            }
+            .disabled(cam.isRecording)
+            .accessibilityLabel("Rotate saved video, \(prefs.p.turns * 90) degrees")
+            Button { prefs.p.mirror.toggle() } label: {
+                Image(systemName: "arrow.left.and.right").font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(prefs.p.mirror ? .yellow : .white)
+                    .frame(width: 36, height: 36).background(.black.opacity(0.55), in: Circle())
+            }
+            .disabled(cam.isRecording)
+            .accessibilityLabel(prefs.p.mirror ? "Mirror saved video: on" : "Mirror saved video: off")
             Button { sheet = .scripts } label: { icon("doc.text") }.disabled(cam.isRecording)
             Button { sheet = .settings } label: { icon("gearshape") }.disabled(cam.isRecording)
         }
@@ -208,6 +224,7 @@ struct ContentView: View {
         autoBase = prefs.p.scrollMode == ScrollMode.auto.rawValue ? (Date(), 0) : nil   // auto-scroll runs while recording
         let name = [script?.title, section?.name].compactMap { $0 }.joined(separator: "_")
             .replacingOccurrences(of: " ", with: "").lowercased()
+        cam.turns = prefs.p.turns
         cam.startRecording(name: name.isEmpty ? "take" : name)
     }
 
