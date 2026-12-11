@@ -29,6 +29,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var formatsQ: [CamFormat] = []
     private var fps = 30.0
     private var outShort: Int?   // scale the recording down to this short side (2K)
+    private var mirrored = true
+    private var rotation: AVCaptureDevice.RotationCoordinator?
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
@@ -102,6 +104,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             session.commitConfiguration()
             videoInput = input
             device = dev
+            rotation = AVCaptureDevice.RotationCoordinator(device: dev, previewLayer: nil)
             formatsQ = Camera.formats(of: dev)
             let list = formatsQ
             DispatchQueue.main.async { self.formats = list }
@@ -138,6 +141,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             dev.unlockForConfiguration()
         } catch { return report("Could not set camera: \(error.localizedDescription)") }
         fps = rate
+        mirrored = p.mirror
         outShort = p.resolution == 1440 && pick.short == 2160 ? 1440 : nil
         let shown = outShort ?? pick.short
         let pixel = pick.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
@@ -145,7 +149,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: pixel]
         }
         if let c = videoOut.connection(with: .video) {
-            if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }   // portrait frames
+            // frames stay sensor-landscape; the file gets a rotation tag instead (see makeInputs), like the Camera app
+            if c.isVideoRotationAngleSupported(0) { c.videoRotationAngle = 0 }
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
         }
         DispatchQueue.main.async { self.activeShort = shown; self.activeFPS = rate; self.error = nil }
@@ -229,6 +234,11 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         if width != srcW { settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspectFill }
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         v.expectsMediaDataInRealTime = true
+        var angle = rotation?.videoRotationAngleForHorizonLevelCapture ?? 90
+        if angle != 90 && angle != 270 { angle = 90 }   // phone flat or unknown: the app is portrait-only
+        // mirroring flips the landscape frame left-right, which reads upside down once turned upright: turn the other way
+        if mirrored { angle += 180 }
+        if srcW > srcH { v.transform = CGAffineTransform(rotationAngle: angle * .pi / 180) }
         let a = AVAssetWriterInput(mediaType: .audio,
                                    outputSettings: audioOut.recommendedAudioSettingsForAssetWriter(writingTo: .mov))
         a.expectsMediaDataInRealTime = true
