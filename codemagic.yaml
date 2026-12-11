@@ -4,7 +4,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 30
     integrations:
-      app_store_connect: Prompter API key   # must match the API key name in Codemagic
+      app_store_connect: Speed Coaching ASC Key   # name of the API key in Codemagic
     environment:
       groups:
         - code-signing        # holds CERTIFICATE_PRIVATE_KEY
