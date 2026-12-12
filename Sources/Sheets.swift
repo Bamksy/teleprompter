@@ -1,4 +1,5 @@
 import SwiftUI
+import Photos
 
 private func sliderRow(_ title: String, _ v: Binding<Double>, _ r: ClosedRange<Double>, step: Double = 1, unit: String = "") -> some View {
     VStack(alignment: .leading, spacing: 2) {
@@ -76,6 +77,7 @@ struct TakesSheet: View {
                                     Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(t.mb) MB\(t.uploaded ? " · sent" : "")")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
+                                .swipeActions { Button("Delete", role: .destructive) { delete(t) } }
                             }
                             Button {
                                 drive.send(script: script, takes: list, store: takes)
@@ -90,6 +92,15 @@ struct TakesSheet: View {
         }
         .presentationDetents([.fraction(0.45), .large])
         .presentationBackground(.ultraThinMaterial)
+    }
+
+    /// Deletes the video from Photos (iOS asks first; it stays in Recently Deleted 30 days), then from the list.
+    private func delete(_ t: Take) {
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [t.assetID], options: nil)
+        guard assets.count > 0 else { takes.takes.removeAll { $0.id == t.id }; return }   // already gone from Photos
+        PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in
+            if ok { DispatchQueue.main.async { takes.takes.removeAll { $0.id == t.id } } }
+        }
     }
 }
 
