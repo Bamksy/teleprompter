@@ -67,6 +67,10 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
                 self.session.commitConfiguration()
                 self.applyNow(p)
                 self.session.startRunning()
+                // Connecting the camera before it runs left it set up wrong until a front/back flip fixed it.
+                // So do exactly what that flip does: reconnect the camera now that the session is running.
+                self.device = nil
+                self.applyNow(p)
             }
         }
     }
