@@ -60,6 +60,7 @@ struct StyleControls: View {
 /// Saved takes, grouped per script.
 struct TakesSheet: View {
     @ObservedObject var takes: TakeStore
+    @ObservedObject private var drive = Drive.shared
 
     var body: some View {
         NavigationStack {
@@ -72,13 +73,17 @@ struct TakesSheet: View {
                                 HStack {
                                     Text(t.section)
                                     Spacer()
-                                    Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(t.mb) MB")
+                                    Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(t.mb) MB\(t.uploaded ? " · sent" : "")")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
+                            Button {
+                                drive.send(script: script, takes: list, store: takes)
+                            } label: { Label("Send to editor", systemImage: "icloud.and.arrow.up") }
+                            if let s = drive.status[script] { Text(s).font(.caption).foregroundStyle(.secondary) }
                         }
                     }
-                } header: { Text("Saved takes") } footer: { Text("Picking takes to send to Google Drive comes in the next update.") }
+                } header: { Text("Saved takes") } footer: { Text("Send to editor uploads all of a script's takes to Google Drive › Prompter. Your PC editor starts once they're all up.") }
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("Takes").navigationBarTitleDisplayMode(.inline)
