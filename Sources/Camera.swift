@@ -12,6 +12,7 @@ struct CamFormat: Hashable {
 final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     @Published private(set) var formats: [CamFormat] = []
+    @Published private(set) var stabOK = true   // false: this resolution/fps can't stabilize
     @Published private(set) var activeShort = 0
     @Published private(set) var activeFPS = 0.0
     @Published private(set) var isRecording = false
@@ -136,6 +137,9 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             }
             let space: AVCaptureColorSpace = pick.hdr && f.supportedColorSpaces.contains(.HLG_BT2020) ? .HLG_BT2020 : .sRGB
             if dev.activeColorSpace != space { dev.activeColorSpace = space }
+            // keep refocusing on the face, gently (no visible focus "hunting")
+            if dev.isFocusModeSupported(.continuousAutoFocus) { dev.focusMode = .continuousAutoFocus }
+            if dev.isSmoothAutoFocusSupported { dev.isSmoothAutoFocusEnabled = true }
             dev.setExposureTargetBias(Float(p.exposure).clamped(dev.minExposureTargetBias, dev.maxExposureTargetBias))
             if p.autoWB {
                 if dev.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { dev.whiteBalanceMode = .continuousAutoWhiteBalance }
@@ -163,6 +167,12 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             let angle: CGFloat = p.vertical ? 90 : 0
             if c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
+            // strongest stabilization this format allows (cinematic extended is what the Camera app uses for walking shots)
+            let f = dev.activeFormat
+            let mode = [AVCaptureVideoStabilizationMode.cinematicExtended, .cinematic, .standard].first { f.isVideoStabilizationModeSupported($0) }
+            c.preferredVideoStabilizationMode = p.stabilize ? (mode ?? .off) : .off
+            let ok = mode != nil
+            DispatchQueue.main.async { self.stabOK = ok }
         }
         let dev_ = device
         DispatchQueue.main.async {

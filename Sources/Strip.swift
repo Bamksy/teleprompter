@@ -4,13 +4,14 @@ import SwiftUI
 /// sliders open in a bar just above the row, so nothing covers your face.
 struct SettingsStrip: View {
     @Binding var p: Prefs
+    var stabOK = true
     var openStyle: () -> Void
     var openTakes: () -> Void
     @State private var open: Item?
     @State private var shown = false   // buttons pop in one after another when the strip opens
 
     enum Item: String, CaseIterable, Identifiable {
-        case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", shape = "Shape", camera = "Camera",
+        case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", stabilize = "Stabilize", shape = "Shape", camera = "Camera",
              hdr = "HDR", countdown = "Countdown", scrolling = "Scrolling", textBox = "Text box", takes = "Takes"
         var id: String { rawValue }
     }
@@ -54,6 +55,7 @@ struct SettingsStrip: View {
         switch i {
         case .mirror: p.mirror.toggle()
         case .shape: p.vertical.toggle()
+        case .stabilize: p.stabilize.toggle()
         case .camera: p.backCamera.toggle()
         case .hdr: p.hdr.toggle()
         case .countdown: p.countdown.toggle()
@@ -67,6 +69,7 @@ struct SettingsStrip: View {
         switch i {
         case .light: p.lightOn
         case .mirror: p.mirror
+        case .stabilize: p.stabilize && stabOK
         case .hdr: p.hdr
         case .countdown: p.countdown
         default: false
@@ -78,6 +81,7 @@ struct SettingsStrip: View {
         case .camera: p.backCamera ? "Back" : "Front"
         case .mirror: p.mirror ? "Mirror on" : "Mirror off"
         case .shape: p.vertical ? "Vertical" : "Horizontal"
+        case .stabilize: !p.stabilize ? "Stable off" : stabOK ? "Stable" : "No stab. at this fps"
         default: i.rawValue
         }
     }
@@ -89,6 +93,7 @@ struct SettingsStrip: View {
         case .warmth: "thermometer.medium"
         case .mirror: "arrow.left.and.right"
         case .shape: p.vertical ? "rectangle.portrait" : "rectangle"
+        case .stabilize: "hand.raised.slash"
         case .camera: "arrow.triangle.2.circlepath.camera"
         case .hdr: "h.square"
         case .countdown: "timer"

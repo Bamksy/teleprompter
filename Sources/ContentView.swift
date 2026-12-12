@@ -139,7 +139,7 @@ struct ContentView: View {
                     }
                 }
                 if !cam.isRecording && showStrip {
-                    SettingsStrip(p: $prefs.p, openStyle: { sheet = .style }, openTakes: { sheet = .takes })
+                    SettingsStrip(p: $prefs.p, stabOK: cam.stabOK, openStyle: { sheet = .style }, openTakes: { sheet = .takes })
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 MicBar(cam: cam)
