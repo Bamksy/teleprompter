@@ -8,6 +8,7 @@ struct SettingsStrip: View {
     var openStyle: () -> Void
     var openTakes: () -> Void
     @State private var open: Item?
+    @State private var shown = false   // buttons pop in one after another when the strip opens
 
     enum Item: String, CaseIterable, Identifiable {
         case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", camera = "Camera",
@@ -22,11 +23,11 @@ struct SettingsStrip: View {
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 18))
                     .padding(.horizontal, 12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 14) {
-                    ForEach(Item.allCases) { item in
+                    ForEach(Array(Item.allCases.enumerated()), id: \.element) { n, item in
                         Button { tap(item) } label: {
                             VStack(spacing: 4) {
                                 Image(systemName: icon(item)).font(.system(size: 16, weight: .semibold))
@@ -38,13 +39,16 @@ struct SettingsStrip: View {
                             }
                         }
                         .accessibilityLabel(label(item))
+                        .scaleEffect(shown ? 1 : 0.3).opacity(shown ? 1 : 0)
+                        .animation(.spring(response: 0.38, dampingFraction: 0.62).delay(Double(n) * 0.035), value: shown)
                     }
                 }
                 .padding(.horizontal, 14)
             }
             .scrollClipDisabled()
         }
-        .animation(.smooth(duration: 0.25), value: open)
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: open)
+        .onAppear { shown = true }
     }
 
     private func tap(_ i: Item) {

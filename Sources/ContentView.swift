@@ -43,8 +43,15 @@ struct ContentView: View {
             .ignoresSafeArea()
 
             if prefs.p.lightOn {
-                Rectangle().strokeBorder(Color(hex: prefs.p.lightHex), lineWidth: prefs.p.lightWidth)
-                    .ignoresSafeArea().allowsHitTesting(false)
+                // bright at the screen edge, fading softly toward the middle; corners follow the screen's curve
+                let c = Color(hex: prefs.p.lightHex), w = prefs.p.lightWidth
+                ZStack {
+                    RoundedRectangle(cornerRadius: 56, style: .continuous).strokeBorder(c, lineWidth: w * 1.6).blur(radius: w * 0.7)
+                    RoundedRectangle(cornerRadius: 56, style: .continuous).strokeBorder(c, lineWidth: w * 0.45).blur(radius: w * 0.15)
+                }
+                .compositingGroup()
+                .ignoresSafeArea().allowsHitTesting(false)
+                .transition(.opacity)
             }
 
             if let f = focusPoint {
@@ -115,6 +122,7 @@ struct ContentView: View {
                     TakeBar(url: take, view: { viewing = take }, save: { save(take) }, delete: {
                         try? FileManager.default.removeItem(at: take); cam.lastTake = nil
                     })
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     HStack(spacing: 8) {
                         if let sc = script, let sec = section {
@@ -131,10 +139,13 @@ struct ContentView: View {
                 controls
             }
         }
+        .buttonStyle(PopStyle())
+        .animation(.spring(response: 0.4, dampingFraction: 0.75), value: prefs.p.lightOn)
+        .animation(.spring(response: 0.4, dampingFraction: 0.7), value: cam.lastTake)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .animation(.smooth(duration: 0.25), value: countdown)
-        .animation(.smooth(duration: 0.25), value: showStrip)
+        .animation(.spring(response: 0.4, dampingFraction: 0.78), value: showStrip)
         .sensoryFeedback(.impact(weight: .heavy), trigger: cam.isRecording)
         .fullScreenCover(item: $viewing) { url in
             ZStack(alignment: .topTrailing) {
@@ -191,7 +202,8 @@ struct ContentView: View {
     }
 
     private var controls: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 0) {
+          HStack(spacing: 8) {
             Menu {
                 ForEach(cam.resolutions(hdr: prefs.p.hdr).reversed(), id: \.self) { r in
                     Button(resName(r)) { prefs.p.resolution = r }
@@ -205,8 +217,9 @@ struct ContentView: View {
                 }
             } label: { chip("\(Int(cam.activeFPS)) fps") }
             .disabled(cam.isRecording)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer()
             Button(action: tapRecord) {
                 ZStack {
                     Circle().stroke(.white, lineWidth: 4).frame(width: 72, height: 72)
@@ -214,9 +227,10 @@ struct ContentView: View {
                         .fill(.red).frame(width: cam.isRecording ? 30 : 58, height: cam.isRecording ? 30 : 58)
                 }
             }
-            .animation(.smooth(duration: 0.2), value: cam.isRecording)
-            Spacer()
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: cam.isRecording)
+            .accessibilityLabel(cam.isRecording ? "Stop recording" : "Record")
 
+          HStack(spacing: 8) {
             // back to the first line of the script
             Button {
                 follower.jump(to: 0)
@@ -227,6 +241,8 @@ struct ContentView: View {
                 .accessibilityLabel("Scripts")
             Button { showStrip.toggle() } label: { icon(showStrip ? "xmark" : "slider.horizontal.3") }.disabled(cam.isRecording)
                 .accessibilityLabel(showStrip ? "Close settings" : "Settings")
+          }
+          .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 20)
@@ -334,16 +350,50 @@ struct ContentView: View {
 extension URL: @retroactive Identifiable { public var id: String { absoluteString } }
 
 /// Thin bar that moves with your voice, so you know the mic is working.
+/// Bars that bounce with your voice: newest level in the middle, older levels spreading out to the sides.
 struct MicBar: View {
     let cam: Camera
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
-            let db = cam.micLevel()
-            let k = CGFloat(((db + 55) / 55).clamped(0, 1))
-            Capsule().fill(.white.opacity(0.25)).frame(width: 80, height: 4)
-                .overlay(alignment: .leading) { Capsule().fill(k > 0.9 ? .red : .green).frame(width: 80 * k, height: 4) }
+    @StateObject private var meter = Meter()
+
+    final class Meter: ObservableObject {
+        @Published var levels = [CGFloat](repeating: 0, count: 8)
+        private var timer: Timer?
+        func run(_ cam: Camera) {
+            guard timer == nil else { return }
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 24, repeats: true) { [weak self] _ in
+                let k = CGFloat(((cam.micLevel() + 55) / 55).clamped(0, 1))
+                self?.levels = [k] + (self?.levels.dropLast() ?? [])
+            }
         }
+        deinit { timer?.invalidate() }
+    }
+
+    var body: some View {
+        let half = meter.levels
+        let bars = Array(half.reversed().dropLast()) + half      // mirrored: 15 bars
+        HStack(alignment: .center, spacing: 3) {
+            ForEach(bars.indices, id: \.self) { i in
+                let k = bars[i]
+                Capsule()
+                    .fill(LinearGradient(colors: k > 0.85 ? [.yellow, .red] : k > 0.6 ? [.green, .yellow] : [.mint, .green],
+                                         startPoint: .bottom, endPoint: .top))
+                    .frame(width: 4, height: 4 + 26 * k)
+                    .shadow(color: .green.opacity(0.5 * k), radius: 4)
+            }
+        }
+        .frame(height: 30)
+        .animation(.spring(response: 0.18, dampingFraction: 0.6), value: meter.levels)
+        .onAppear { meter.run(cam) }
         .accessibilityHidden(true)
+    }
+}
+
+/// Every tap gets a small springy squish.
+struct PopStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.86 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.55), value: configuration.isPressed)
     }
 }
 
@@ -401,7 +451,12 @@ struct CameraPreview: UIViewRepresentable {
         var onTap: ((CGPoint, CGPoint) -> Void)?
         override func layoutSubviews() {
             super.layoutSubviews()
-            // keep the preview upright when the screen rotates
+            fixRotation()
+        }
+        /// The camera finishes starting after the first layout, so redo this when it starts and when the camera changes.
+        @objc func refresh() { DispatchQueue.main.async { self.fixRotation() } }
+        // keep the preview upright, also when the screen rotates
+        func fixRotation() {
             let angle: CGFloat = switch window?.windowScene?.interfaceOrientation {
             case .landscapeRight: 0
             case .landscapeLeft: 180
@@ -421,6 +476,8 @@ struct CameraPreview: UIViewRepresentable {
         v.preview.session = session
         v.preview.videoGravity = .resizeAspectFill
         v.addGestureRecognizer(UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped(_:))))
+        NotificationCenter.default.addObserver(v, selector: #selector(PreviewView.refresh), name: AVCaptureSession.didStartRunningNotification, object: session)
+        NotificationCenter.default.addObserver(v, selector: #selector(PreviewView.refresh), name: AVCaptureInput.Port.formatDescriptionDidChangeNotification, object: nil)
         return v
     }
 
