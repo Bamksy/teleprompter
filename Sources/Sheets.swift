@@ -88,64 +88,119 @@ struct TakesSheet: View {
     }
 }
 
+/// One row per script (a folder); tap it to see its Body and Hooks.
 struct ScriptsSheet: View {
     @ObservedObject var store: ScriptStore
     @Binding var p: Prefs
-    @Environment(\.dismiss) private var dismiss
     @State private var pasting = false
-    @State private var editing: Script?
-    @State private var reading: PartRef?
-    struct PartRef: Identifiable { let script: Script; let index: Int; var id: String { "\(script.id)#\(index)" } }
+    @AppStorage("scriptSort") private var sort = "Newest"
+
+    private var sorted: [Script] {
+        let far = Date.distantPast
+        switch sort {
+        case "Oldest": return store.scripts.sorted { ($0.date ?? far) < ($1.date ?? far) }
+        case "A–Z": return store.scripts.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        case "Z–A": return store.scripts.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedDescending }
+        default: return store.scripts.sorted { ($0.date ?? far) > ($1.date ?? far) }
+        }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 if !store.status.isEmpty { Text(store.status).font(.caption).foregroundStyle(.secondary) }
-                ForEach(store.scripts) { s in
-                    Section(s.remote ? s.title : "\(s.title) (pasted)") {
-                        ForEach(Array(s.sections.enumerated()), id: \.offset) { i, sec in
-                            let picked = p.scriptID == s.id && p.section == i
-                            HStack(spacing: 12) {
-                                // the circle picks what to film; the rest of the row opens it to read and edit
-                                Button { p.scriptID = s.id; p.section = i } label: {
-                                    Image(systemName: picked ? "largecircle.fill.circle" : "circle")
-                                        .font(.title3).foregroundStyle(picked ? .yellow : .secondary)
-                                }
-                                .buttonStyle(.borderless)
-                                .accessibilityLabel(picked ? "\(sec.name), picked to film" : "Pick \(sec.name) to film")
-                                Button { reading = PartRef(script: s, index: i) } label: {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(sec.name).font(.subheadline.bold())
-                                            Text(sec.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                        }
-                                        Spacer()
-                                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                                    }
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.borderless).tint(.primary)
+                ForEach(sorted) { s in
+                    NavigationLink(value: s.id) {
+                        HStack(spacing: 12) {
+                            Image(systemName: p.scriptID == s.id ? "folder.fill" : "folder")
+                                .foregroundStyle(p.scriptID == s.id ? .yellow : .secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.title).font(.body.weight(.semibold))
+                                let hooks = s.sections.filter { $0.name.hasPrefix("Hook") }.count
+                                Text(([s.date?.formatted(date: .abbreviated, time: .omitted),
+                                      hooks > 0 ? "Body + \(hooks) hook\(hooks == 1 ? "" : "s")" : nil,
+                                      s.remote ? nil : "pasted"] as [String?]).compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        Button("Edit script") { editing = s }
-                        if !s.remote { Button("Delete this script", role: .destructive) { store.delete(s.id) } }
                     }
                 }
             }
             .refreshable { await store.refresh() }
             .navigationTitle("Scripts").navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: String.self) { id in ScriptParts(store: store, p: $p, id: id) }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button { Task { await store.refresh() } } label: { Image(systemName: "arrow.clockwise") } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker("Sort", selection: $sort) {
+                            Text("Newest first").tag("Newest"); Text("Oldest first").tag("Oldest")
+                            Text("A to Z").tag("A–Z"); Text("Z to A").tag("Z–A")
+                        }
+                        Button { Task { await store.refresh() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
+                    } label: { Image(systemName: "arrow.up.arrow.down") }
+                    .accessibilityLabel("Sort scripts")
+                }
                 ToolbarItem(placement: .topBarTrailing) { Button("Paste new") { pasting = true } }
             }
             .sheet(isPresented: $pasting) { PasteSheet { title, text in store.add(title: title, text: text) } }
+        }
+    }
+}
+
+/// Body and Hooks of one script: the circle picks what to film, tapping the name opens it to read and edit.
+struct ScriptParts: View {
+    @ObservedObject var store: ScriptStore
+    @Binding var p: Prefs
+    let id: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing: Script?
+    @State private var reading: ScriptsSheet.PartRef?
+
+    var body: some View {
+        if let s = store.scripts.first(where: { $0.id == id }) {
+            List {
+                ForEach(Array(s.sections.enumerated()), id: \.offset) { i, sec in
+                    let picked = p.scriptID == s.id && p.section == i
+                    HStack(spacing: 12) {
+                        Button { p.scriptID = s.id; p.section = i } label: {
+                            Image(systemName: picked ? "largecircle.fill.circle" : "circle")
+                                .font(.title3).foregroundStyle(picked ? .yellow : .secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(picked ? "\(sec.name), picked to film" : "Pick \(sec.name) to film")
+                        Button { reading = .init(script: s, index: i) } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(sec.name).font(.subheadline.bold())
+                                    Text(sec.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless).tint(.primary)
+                    }
+                }
+                Section {
+                    Button("Edit whole script") { editing = s }
+                    if !s.remote { Button("Delete this script", role: .destructive) { store.delete(s.id); dismiss() } }
+                }
+            }
+            .navigationTitle(s.title).navigationBarTitleDisplayMode(.inline)
             .sheet(item: $reading) { r in
                 PartEditor(heading: "\(r.script.title): \(r.script.sections[r.index].name)",
                            text: r.script.sections[r.index].text) { store.updateSection(r.script.id, index: r.index, text: $0) }
             }
             .sheet(item: $editing) { s in PasteSheet(title: s.title, text: s.text, heading: "Edit script") { store.update(s.id, title: $0, text: $1) } }
+        } else {
+            Text("This script was removed.").foregroundStyle(.secondary)
         }
     }
+}
+
+extension ScriptsSheet {
+    struct PartRef: Identifiable { let script: Script; let index: Int; var id: String { "\(script.id)#\(index)" } }
 }
 
 /// Read and edit one part (Body or a Hook). The check mark saves.

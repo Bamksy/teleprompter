@@ -34,6 +34,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var fps = 30.0
     private var outShort: Int?   // scale the recording down to this short side (2K)
     private var wantTall = true   // portrait take: skip any frame still in the old orientation before the first one is written
+    private var skipped = 0
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
@@ -193,6 +194,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             guard !self.recording else { return }
             if let c = self.videoOut.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
             self.wantTall = angle == 90 || angle == 270
+            self.skipped = 0
             let dir = FileManager.default.temporaryDirectory
             let stamp = Int(Date().timeIntervalSince1970)
             let url = dir.appendingPathComponent("\(name)_\(stamp).mov")
@@ -210,7 +212,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             self.recording = false
             guard let w = self.writer, self.started else {
                 self.writer = nil
-                DispatchQueue.main.async { self.isRecording = false }
+                DispatchQueue.main.async { self.isRecording = false; self.error = "Nothing was recorded. Try again." }
                 return
             }
             self.vIn?.markAsFinished()
@@ -262,8 +264,9 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         guard recording, let w = writer else { return }
         if output === videoOut {
             if !started {
-                guard let pb = CMSampleBufferGetImageBuffer(sb),
-                      (CVPixelBufferGetHeight(pb) > CVPixelBufferGetWidth(pb)) == wantTall else { return }
+                guard let pb = CMSampleBufferGetImageBuffer(sb) else { return }
+                // wait a few frames for the turn to apply, but never long enough to lose the take
+                if (CVPixelBufferGetHeight(pb) > CVPixelBufferGetWidth(pb)) != wantTall && skipped < 10 { skipped += 1; return }
                 makeInputs(w, width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb),
                            hdr: CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange)
                 guard w.startWriting() else {

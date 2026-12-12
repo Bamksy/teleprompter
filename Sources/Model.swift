@@ -111,6 +111,13 @@ struct Script: Codable, Identifiable, Hashable {
     var remote: Bool
     var sha: String? = nil          // GitHub's version of the file
     var editedFrom: String? = nil   // set when edited in the app: the GitHub version the edit started from
+    var created: Date? = nil        // pasted scripts; GitHub scripts take the date from their file name
+    var date: Date? {
+        if let c = created { return c }
+        let name = id.dropFirst(3).prefix(10)   // "gh:YYYY-MM-DD-..."
+        return remote ? Script.dayFormat.date(from: String(name)) : nil
+    }
+    static let dayFormat: DateFormatter = { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f }()
     // parsing on every redraw made the scripts list lag; parse each text once
     var sections: [ScriptSection] {
         if let s = sectionCache[text] { return s }
@@ -181,7 +188,7 @@ final class ScriptStore: ObservableObject {
     }
 
     func add(title: String, text: String) {
-        scripts.insert(Script(id: "local:" + UUID().uuidString, title: title, text: text, remote: false), at: 0)
+        scripts.insert(Script(id: "local:" + UUID().uuidString, title: title, text: text, remote: false, created: Date()), at: 0)
         save()
     }
 
