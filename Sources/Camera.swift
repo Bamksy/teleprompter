@@ -19,6 +19,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     @Published var error: String?
 
     var onAudio: ((CMSampleBuffer) -> Void)?
+    /// the on-screen view; straightened every time the camera (re)connects, since that makes a new, sideways connection
+    weak var previewView: CameraPreview.PreviewView?
 
     // everything below is touched only on `queue`
     private let queue = DispatchQueue(label: "capture")
@@ -152,7 +154,10 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         if let c = videoOut.connection(with: .video) {
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
         }
-        DispatchQueue.main.async { self.activeShort = shown; self.activeFPS = rate; self.error = nil }
+        DispatchQueue.main.async {
+            self.activeShort = shown; self.activeFPS = rate; self.error = nil
+            self.previewView?.fixRotation()
+        }
     }
 
     /// Tap-to-focus/expose. `point` is in device coordinates (0...1).

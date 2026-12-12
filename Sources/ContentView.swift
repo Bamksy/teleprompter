@@ -34,7 +34,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            CameraPreview(session: cam.session) { layerPoint, devicePoint in
+            CameraPreview(cam: cam) { layerPoint, devicePoint in
                 cam.focus(devicePoint)
                 prefs.p.exposure = 0          // like the Camera app: a new tap starts from neutral brightness
                 focusPoint = layerPoint
@@ -442,7 +442,8 @@ struct TakeBar: View {
 }
 
 struct CameraPreview: UIViewRepresentable {
-    let session: AVCaptureSession
+    let cam: Camera
+    var session: AVCaptureSession { cam.session }
     var onTap: (CGPoint, CGPoint) -> Void   // (screen point, device point 0...1)
 
     final class PreviewView: UIView {
@@ -474,6 +475,7 @@ struct CameraPreview: UIViewRepresentable {
     func makeUIView(context: Context) -> PreviewView {
         let v = PreviewView()
         v.preview.session = session
+        cam.previewView = v
         v.preview.videoGravity = .resizeAspectFill
         v.addGestureRecognizer(UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped(_:))))
         NotificationCenter.default.addObserver(v, selector: #selector(PreviewView.refresh), name: AVCaptureSession.didStartRunningNotification, object: session)
