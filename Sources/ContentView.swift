@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var autoBase: (date: Date, pos: Int)?
     @State private var note: String?
     @State private var showStrip = false
+    @State private var flipping = false   // hides the camera view while it switches, so the sideways first frame never shows
     @State private var viewing: URL?
     @State private var oldBrightness: CGFloat?
 
@@ -40,6 +41,8 @@ struct ContentView: View {
                 focusPoint = layerPoint
                 touchFocus()
             }
+            .blur(radius: flipping ? 24 : 0)
+            .opacity(flipping ? 0 : 1)
             .ignoresSafeArea()
 
             if prefs.p.lightOn {
@@ -181,6 +184,10 @@ struct ContentView: View {
             speech.start()
         }
         .task { await scripts.refresh() }
+        .onChange(of: prefs.p.backCamera) {
+            withAnimation(.easeIn(duration: 0.15)) { flipping = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { withAnimation(.easeOut(duration: 0.3)) { flipping = false } }
+        }
         .onChange(of: prefs.p.cameraKey) { cam.apply(prefs.p) }
         .onChange(of: section, initial: true) { loadSection() }
         .onReceive(speech.$text) { t in if prefs.p.scrollMode == ScrollMode.voice.rawValue { follower.hear(t) } }
