@@ -96,10 +96,13 @@ struct TakesSheet: View {
 
     /// Deletes the video from Photos (iOS asks first; it stays in Recently Deleted 30 days), then from the list.
     private func delete(_ t: Take) {
-        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [t.assetID], options: nil)
-        guard assets.count > 0 else { takes.takes.removeAll { $0.id == t.id }; return }   // already gone from Photos
-        PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in
-            if ok { DispatchQueue.main.async { takes.takes.removeAll { $0.id == t.id } } }
+        PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+            guard status == .authorized || status == .limited else { return }   // can't see Photos: keep the take listed
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: [t.assetID], options: nil)
+            guard assets.count > 0 else { DispatchQueue.main.async { takes.takes.removeAll { $0.id == t.id } }; return }   // already gone from Photos
+            PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in
+                if ok { DispatchQueue.main.async { takes.takes.removeAll { $0.id == t.id } } }
+            }
         }
     }
 }
