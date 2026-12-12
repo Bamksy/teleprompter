@@ -35,6 +35,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var outShort: Int?   // scale the recording down to this short side (2K)
     private var wantTall = true   // portrait take: skip any frame still in the old orientation before the first one is written
     private var skipped = 0
+    private var shapeChecked = false   // first frame after setup: does its shape match Vertical/Horizontal?
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
@@ -149,6 +150,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         } catch { return report("Could not set camera: \(error.localizedDescription)") }
         fps = rate
         wantTall = p.vertical
+        shapeChecked = false
         outShort = p.resolution == 1440 && pick.short == 2160 ? 1440 : nil
         let shown = outShort ?? pick.short
         let pixel = pick.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
@@ -264,6 +266,15 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sb: CMSampleBuffer, from connection: AVCaptureConnection) {
         if output === audioOut { onAudio?(sb) }
+        // Front and back cameras sit at different angles in the phone, so the same turn gives tall frames on one
+        // and wide on the other. Check the first frame after setup and turn the other way if the shape is wrong.
+        if output === videoOut, !shapeChecked, let pb = CMSampleBufferGetImageBuffer(sb) {
+            shapeChecked = true
+            if (CVPixelBufferGetHeight(pb) > CVPixelBufferGetWidth(pb)) != wantTall {
+                let other: CGFloat = connection.videoRotationAngle == 90 ? 0 : 90
+                if connection.isVideoRotationAngleSupported(other) { connection.videoRotationAngle = other }
+            }
+        }
         guard recording, let w = writer else { return }
         if output === videoOut {
             if !started {
