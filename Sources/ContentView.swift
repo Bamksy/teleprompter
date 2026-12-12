@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import Photos
+import AVKit
 
 enum SheetKind: String, Identifiable { case style, takes, scripts, edit; var id: String { rawValue } }
 
@@ -26,7 +27,6 @@ struct ContentView: View {
     @State private var flipping = false   // blurred while the camera switches, so the sideways first frame never shows
     @State private var flipAngle = 0.0    // card-flip turn, like the Camera app
     @State private var flipStart = Date()
-    @State private var viewing: URL?
     @State private var oldBrightness: CGFloat?
 
     private var script: Script? { scripts.scripts.first { $0.id == prefs.p.scriptID } ?? scripts.scripts.first }
@@ -113,6 +113,7 @@ struct ContentView: View {
 
             VStack(spacing: 10) {
                 Spacer()
+              VStack(spacing: 10) {
                 if let e = cam.error { Text(e).font(.caption).foregroundStyle(.yellow).padding(.horizontal) }
                 if let n = note { Text(n).font(.caption.bold()).foregroundStyle(.white).padding(8).background(.black.opacity(0.6), in: Capsule()) }
                 if cam.isRecording {
@@ -125,7 +126,7 @@ struct ContentView: View {
                         .background(.black.opacity(0.5), in: Capsule())
                     }
                 } else if let take = cam.lastTake {
-                    TakeBar(url: take, view: { viewing = take }, save: { save(take) }, delete: {
+                    TakeBar(url: take, view: { playTake(take) }, save: { save(take) }, delete: {
                         try? FileManager.default.removeItem(at: take); cam.lastTake = nil
                     })
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -143,6 +144,14 @@ struct ContentView: View {
                 }
                 MicBar(cam: cam)
                 controls
+              }
+              .frame(maxWidth: .infinity)
+              // taps anywhere in the button area (take bar down to the bottom edge) never reach the camera's
+              // tap-to-expose, so a slightly missed tap on record doesn't change the exposure
+              .background {
+                  Color.clear.contentShape(Rectangle()).onTapGesture {}
+                      .padding(.top, -16).ignoresSafeArea(edges: .bottom)
+              }
             }
         }
         .buttonStyle(PopStyle())
@@ -153,13 +162,6 @@ struct ContentView: View {
         .animation(.smooth(duration: 0.25), value: countdown)
         .animation(.spring(response: 0.4, dampingFraction: 0.78), value: showStrip)
         .sensoryFeedback(.impact(weight: .heavy), trigger: cam.isRecording)
-        .fullScreenCover(item: $viewing) { url in
-            ZStack(alignment: .topTrailing) {
-                TakePlayer(url: url).ignoresSafeArea()
-                Button { viewing = nil } label: { icon("xmark") }.padding()
-                    .accessibilityLabel("Close")
-            }
-        }
         .onChange(of: prefs.p.lightOn, initial: true) {
             // full screen brightness while the face light is on, back to before when it's off
             if prefs.p.lightOn {
@@ -338,6 +340,16 @@ struct ContentView: View {
         }
     }
 
+    /// Apple's own player, shown the way Apple shows it: its X closes it, speed is in its menu.
+    private func playTake(_ url: URL) {
+        let vc = AVPlayerViewController()
+        vc.player = AVPlayer(url: url)
+        vc.speeds = [0.5, 1, 1.5, 2, 3].map { AVPlaybackSpeed(rate: $0, localizedName: $0 == 1 ? "Normal" : "\($0.formatted())x") }
+        var top = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        top?.present(vc, animated: true) { vc.player?.play() }
+    }
+
     private func endFlip() {
         guard flipping else { return }
         var t = Transaction(); t.disablesAnimations = true
@@ -363,7 +375,6 @@ struct ContentView: View {
     }
 }
 
-extension URL: @retroactive Identifiable { public var id: String { absoluteString } }
 
 /// Thin bar that moves with your voice, so you know the mic is working.
 /// Bars that bounce with your voice: newest level in the middle, older levels spreading out to the sides.

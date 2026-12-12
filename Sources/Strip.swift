@@ -1,5 +1,4 @@
 import SwiftUI
-import AVKit
 
 /// Settings as a row you swipe sideways, above the record button. Switches flip on tap;
 /// sliders open in a bar just above the row, so nothing covers your face.
@@ -152,17 +151,4 @@ struct SettingsStrip: View {
         }
         .foregroundStyle(.white)
     }
-}
-
-/// Plays a take full screen before it's saved. Apple's player, with a speed menu from 0.5x to 3x.
-struct TakePlayer: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let vc = AVPlayerViewController()
-        vc.player = AVPlayer(url: url)
-        vc.speeds = [0.5, 1, 1.5, 2, 3].map { AVPlaybackSpeed(rate: $0, localizedName: $0 == 1 ? "Normal" : "\($0.formatted())x") }
-        vc.player?.play()
-        return vc
-    }
-    func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {}
 }
