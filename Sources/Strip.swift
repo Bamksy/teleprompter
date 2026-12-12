@@ -11,7 +11,7 @@ struct SettingsStrip: View {
     @State private var shown = false   // buttons pop in one after another when the strip opens
 
     enum Item: String, CaseIterable, Identifiable {
-        case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", camera = "Camera",
+        case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", shape = "Shape", camera = "Camera",
              hdr = "HDR", countdown = "Countdown", scrolling = "Scrolling", textBox = "Text box", takes = "Takes"
         var id: String { rawValue }
     }
@@ -54,6 +54,7 @@ struct SettingsStrip: View {
     private func tap(_ i: Item) {
         switch i {
         case .mirror: p.mirror.toggle()
+        case .shape: p.vertical.toggle()
         case .camera: p.backCamera.toggle()
         case .hdr: p.hdr.toggle()
         case .countdown: p.countdown.toggle()
@@ -77,6 +78,7 @@ struct SettingsStrip: View {
         switch i {
         case .camera: p.backCamera ? "Back" : "Front"
         case .mirror: p.mirror ? "Mirror on" : "Mirror off"
+        case .shape: p.vertical ? "Vertical" : "Horizontal"
         default: i.rawValue
         }
     }
@@ -87,6 +89,7 @@ struct SettingsStrip: View {
         case .exposure: "sun.max.fill"
         case .warmth: "thermometer.medium"
         case .mirror: "arrow.left.and.right"
+        case .shape: p.vertical ? "rectangle.portrait" : "rectangle"
         case .camera: "arrow.triangle.2.circlepath.camera"
         case .hdr: "h.square"
         case .countdown: "timer"

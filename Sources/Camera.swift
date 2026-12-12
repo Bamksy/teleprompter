@@ -148,6 +148,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             dev.unlockForConfiguration()
         } catch { return report("Could not set camera: \(error.localizedDescription)") }
         fps = rate
+        wantTall = p.vertical
         outShort = p.resolution == 1440 && pick.short == 2160 ? 1440 : nil
         let shown = outShort ?? pick.short
         let pixel = pick.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
@@ -155,6 +156,10 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: pixel]
         }
         if let c = videoOut.connection(with: .video) {
+            // turned upright here, when the camera is set up, not when recording starts: a turn made mid-stream
+            // takes a moment, and the first frames of the take came out sideways
+            let angle: CGFloat = p.vertical ? 90 : 0
+            if c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
         }
         let dev_ = device
@@ -187,13 +192,11 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     /// Mic loudness in dB (about -60 quiet … 0 loud), for the level bar.
     func micLevel() -> Float { audioOut.connection(with: .audio)?.audioChannels.first?.averagePowerLevel ?? -160 }
 
-    /// `angle` = how the phone is held: 90 upright, 0 / 180 sideways. Frames are turned upright before saving,
-    /// so the mirror can only ever flip left-right (Apple's standard way, same as the Camera app).
-    func startRecording(name: String, angle: CGFloat) {
+    /// Frames are already turned the way the Vertical/Horizontal setting says (see applyNow),
+    /// so the mirror can only ever flip left-right.
+    func startRecording(name: String) {
         queue.async {
             guard !self.recording else { return }
-            if let c = self.videoOut.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
-            self.wantTall = angle == 90 || angle == 270
             self.skipped = 0
             let dir = FileManager.default.temporaryDirectory
             let stamp = Int(Date().timeIntervalSince1970)
@@ -266,7 +269,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             if !started {
                 guard let pb = CMSampleBufferGetImageBuffer(sb) else { return }
                 // wait a few frames for the turn to apply, but never long enough to lose the take
-                if (CVPixelBufferGetHeight(pb) > CVPixelBufferGetWidth(pb)) != wantTall && skipped < 10 { skipped += 1; return }
+                if (CVPixelBufferGetHeight(pb) > CVPixelBufferGetWidth(pb)) != wantTall && skipped < 60 { skipped += 1; return }
                 makeInputs(w, width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb),
                            hdr: CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange)
                 guard w.startWriting() else {

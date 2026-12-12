@@ -43,6 +43,7 @@ struct Prefs: Codable, Equatable {
     // camera
     var backCamera = false
     var mirror = true          // saved video only; the on-screen preview stays like a mirror
+    var vertical = true        // saved video is vertical (portrait) or horizontal; set by hand, never guessed
     var lightOn = false        // glow frame to light the face
     var lightHex = "#FFE9CC"
     var lightWidth = 70.0
@@ -57,7 +58,7 @@ struct Prefs: Codable, Equatable {
     var scriptID = ""
     var section = 0
 
-    var cameraKey: String { "\(backCamera)\(mirror)\(hdr)\(resolution)\(fps)\(exposure)\(autoWB)\(warmth)" }
+    var cameraKey: String { "\(backCamera)\(mirror)\(vertical)\(hdr)\(resolution)\(fps)\(exposure)\(autoWB)\(warmth)" }
 }
 
 final class PrefsStore: ObservableObject {

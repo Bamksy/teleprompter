@@ -288,7 +288,7 @@ struct ContentView: View {
         let name = [script?.title, section?.name].compactMap { $0 }.joined(separator: "_")
             .replacingOccurrences(of: " ", with: "").lowercased()
         showStrip = false
-        cam.startRecording(name: name.isEmpty ? "take" : name, angle: captureAngle())
+        cam.startRecording(name: name.isEmpty ? "take" : name)
     }
 
     private func save(_ url: URL) {
@@ -329,15 +329,6 @@ struct ContentView: View {
     }
 
     private func resName(_ r: Int) -> String { r >= 2160 ? "4K" : r == 1440 ? "2K" : r == 0 ? "…" : "\(r)p" }
-
-    /// How the phone is held, as the camera's rotation: 90 upright, 0 / 180 sideways.
-    private func captureAngle() -> CGFloat {
-        switch (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.interfaceOrientation {
-        case .landscapeRight: 0
-        case .landscapeLeft: 180
-        default: 90
-        }
-    }
 
     private func updateCamSide() {
         switch (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.interfaceOrientation {
