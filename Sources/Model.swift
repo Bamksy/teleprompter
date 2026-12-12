@@ -43,7 +43,9 @@ struct Prefs: Codable, Equatable {
     // camera
     var backCamera = false
     var mirror = true          // saved video only; the on-screen preview stays like a mirror
-    var turns = 0              // Rotate button: quarter turns of the saved video
+    var lightOn = false        // glow frame to light the face
+    var lightHex = "#FFE9CC"
+    var lightWidth = 70.0
     var hdr = false
     var resolution = 2160      // short side
     var fps = 30.0
@@ -109,8 +111,14 @@ struct Script: Codable, Identifiable, Hashable {
     var remote: Bool
     var sha: String? = nil          // GitHub's version of the file
     var editedFrom: String? = nil   // set when edited in the app: the GitHub version the edit started from
-    var sections: [ScriptSection] { parseSections(text) }
+    // parsing on every redraw made the scripts list lag; parse each text once
+    var sections: [ScriptSection] {
+        if let s = sectionCache[text] { return s }
+        let s = parseSections(text); sectionCache[text] = s; return s
+    }
 }
+
+nonisolated(unsafe) private var sectionCache: [String: [ScriptSection]] = [:]   // main thread only
 
 struct ScriptSection: Hashable {
     let name: String

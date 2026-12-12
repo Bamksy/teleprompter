@@ -2,11 +2,12 @@ import SwiftUI
 import AVFoundation
 import Photos
 
-enum SheetKind: String, Identifiable { case style, settings, scripts, edit; var id: String { rawValue } }
+enum SheetKind: String, Identifiable { case style, takes, scripts, edit; var id: String { rawValue } }
 
 struct ContentView: View {
     @StateObject private var cam = Camera()
-    @StateObject private var speech = Speech()
+    // held without observing: its text changes many times a second and redrawing the whole screen for it caused lag
+    @State private var speech = Speech()
     @StateObject private var prefs = PrefsStore()
     @StateObject private var scripts = ScriptStore()
     @StateObject private var takes = TakeStore()
@@ -21,6 +22,9 @@ struct ContentView: View {
     @State private var camSide: Edge?            // nil in portrait; in landscape, the side the front camera is on
     @State private var autoBase: (date: Date, pos: Int)?
     @State private var note: String?
+    @State private var showStrip = false
+    @State private var viewing: URL?
+    @State private var oldBrightness: CGFloat?
 
     private var script: Script? { scripts.scripts.first { $0.id == prefs.p.scriptID } ?? scripts.scripts.first }
     private var section: ScriptSection? {
@@ -37,6 +41,11 @@ struct ContentView: View {
                 touchFocus()
             }
             .ignoresSafeArea()
+
+            if prefs.p.lightOn {
+                Rectangle().strokeBorder(Color(hex: prefs.p.lightHex), lineWidth: prefs.p.lightWidth)
+                    .ignoresSafeArea().allowsHitTesting(false)
+            }
 
             if let f = focusPoint {
                 // drag up/down anywhere near the square to brighten/darken
@@ -103,18 +112,46 @@ struct ContentView: View {
                         .background(.black.opacity(0.5), in: Capsule())
                     }
                 } else if let take = cam.lastTake {
-                    TakeBar(url: take, save: { save(take) }, delete: {
+                    TakeBar(url: take, view: { viewing = take }, save: { save(take) }, delete: {
                         try? FileManager.default.removeItem(at: take); cam.lastTake = nil
                     })
-                } else if let sc = script, let sec = section {
-                    Button { sheet = .scripts } label: { chip("\(sc.title) · \(sec.name)") }
+                } else {
+                    HStack(spacing: 8) {
+                        if let sc = script, let sec = section {
+                            Button { sheet = .scripts } label: { chip("\(sc.title) · \(sec.name)") }
+                        }
+                        RoomCheck(short: cam.activeShort, fps: cam.activeFPS)
+                    }
                 }
+                if !cam.isRecording && showStrip {
+                    SettingsStrip(p: $prefs.p, openStyle: { sheet = .style }, openTakes: { sheet = .takes })
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                MicBar(cam: cam)
                 controls
             }
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .animation(.smooth(duration: 0.25), value: countdown)
+        .animation(.smooth(duration: 0.25), value: showStrip)
+        .sensoryFeedback(.impact(weight: .heavy), trigger: cam.isRecording)
+        .fullScreenCover(item: $viewing) { url in
+            ZStack(alignment: .topTrailing) {
+                TakePlayer(url: url).ignoresSafeArea()
+                Button { viewing = nil } label: { icon("xmark") }.padding()
+                    .accessibilityLabel("Close")
+            }
+        }
+        .onChange(of: prefs.p.lightOn, initial: true) {
+            // full screen brightness while the face light is on, back to before when it's off
+            if prefs.p.lightOn {
+                if oldBrightness == nil { oldBrightness = UIScreen.main.brightness }
+                UIScreen.main.brightness = 1
+            } else if let b = oldBrightness {
+                UIScreen.main.brightness = b; oldBrightness = nil
+            }
+        }
         .sheet(item: $sheet) { kind in
             switch kind {
             case .style: StyleSheet(p: $prefs.p)
@@ -122,7 +159,7 @@ struct ContentView: View {
                 if let s = script {
                     PasteSheet(title: s.title, text: s.text, heading: "Edit script") { scripts.update(s.id, title: $0, text: $1) }
                 }
-            case .settings: SettingsSheet(p: $prefs.p, takes: takes, openStyle: { sheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheet = .style } })
+            case .takes: TakesSheet(takes: takes)
             case .scripts: ScriptsSheet(store: scripts, p: $prefs.p)
             }
         }
@@ -135,7 +172,7 @@ struct ContentView: View {
         .task { await scripts.refresh() }
         .onChange(of: prefs.p.cameraKey) { cam.apply(prefs.p) }
         .onChange(of: section, initial: true) { loadSection() }
-        .onChange(of: speech.text) { if prefs.p.scrollMode == ScrollMode.voice.rawValue { follower.hear(speech.text) } }
+        .onReceive(speech.$text) { t in if prefs.p.scrollMode == ScrollMode.voice.rawValue { follower.hear(t) } }
         .onChange(of: prefs.p.autoWPM) { if autoBase != nil { autoBase = (Date(), follower.pos) } }
         .onChange(of: cam.isRecording) { if !cam.isRecording { autoBase = nil } }
         .onReceive(Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()) { now in
@@ -180,24 +217,16 @@ struct ContentView: View {
             .animation(.smooth(duration: 0.2), value: cam.isRecording)
             Spacer()
 
-            // Rotate: quarter turn per tap for the saved video; the icon shows which way it will be
-            Button { prefs.p.turns = (prefs.p.turns + 1) % 4 } label: {
-                Image(systemName: "rectangle.portrait.and.arrow.forward").font(.system(size: 15, weight: .semibold))
-                    .rotationEffect(.degrees(Double(prefs.p.turns) * 90))
-                    .foregroundStyle(prefs.p.turns == 0 ? .white : .yellow)
-                    .frame(width: 36, height: 36).background(.black.opacity(0.55), in: Circle())
-            }
-            .disabled(cam.isRecording)
-            .accessibilityLabel("Rotate saved video, \(prefs.p.turns * 90) degrees")
-            Button { prefs.p.mirror.toggle() } label: {
-                Image(systemName: "arrow.left.and.right").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(prefs.p.mirror ? .yellow : .white)
-                    .frame(width: 36, height: 36).background(.black.opacity(0.55), in: Circle())
-            }
-            .disabled(cam.isRecording)
-            .accessibilityLabel(prefs.p.mirror ? "Mirror saved video: on" : "Mirror saved video: off")
+            // back to the first line of the script
+            Button {
+                follower.jump(to: 0)
+                if autoBase != nil { autoBase = (Date(), 0) }
+            } label: { icon("arrow.counterclockwise") }
+            .accessibilityLabel("Back to the start of the script")
             Button { sheet = .scripts } label: { icon("doc.text") }.disabled(cam.isRecording)
-            Button { sheet = .settings } label: { icon("gearshape") }.disabled(cam.isRecording)
+                .accessibilityLabel("Scripts")
+            Button { showStrip.toggle() } label: { icon(showStrip ? "xmark" : "slider.horizontal.3") }.disabled(cam.isRecording)
+                .accessibilityLabel(showStrip ? "Close settings" : "Settings")
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 20)
@@ -224,8 +253,8 @@ struct ContentView: View {
         autoBase = prefs.p.scrollMode == ScrollMode.auto.rawValue ? (Date(), 0) : nil   // auto-scroll runs while recording
         let name = [script?.title, section?.name].compactMap { $0 }.joined(separator: "_")
             .replacingOccurrences(of: " ", with: "").lowercased()
-        cam.turns = prefs.p.turns
-        cam.startRecording(name: name.isEmpty ? "take" : name)
+        showStrip = false
+        cam.startRecording(name: name.isEmpty ? "take" : name, angle: captureAngle())
     }
 
     private func save(_ url: URL) {
@@ -248,7 +277,13 @@ struct ContentView: View {
                     guard ok else { cam.error = "Could not save: \(err?.localizedDescription ?? "unknown")"; return }
                     takes.takes.insert(Take(assetID: assetID ?? "", script: scriptTitle, section: sectionName, mb: mb), at: 0)
                     cam.lastTake = nil
-                    flash("Saved to Photos")
+                    // move on to the next part (Body -> Hook 1 -> Hook 2 ...)
+                    if let n = script?.sections.count, prefs.p.section + 1 < n {
+                        prefs.p.section += 1
+                        flash("Saved · next: \(section?.name ?? "")")
+                    } else {
+                        flash("Saved to Photos")
+                    }
                 }
             }
         }
@@ -260,6 +295,15 @@ struct ContentView: View {
     }
 
     private func resName(_ r: Int) -> String { r >= 2160 ? "4K" : r == 1440 ? "2K" : r == 0 ? "…" : "\(r)p" }
+
+    /// How the phone is held, as the camera's rotation: 90 upright, 0 / 180 sideways.
+    private func captureAngle() -> CGFloat {
+        switch (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.interfaceOrientation {
+        case .landscapeRight: 0
+        case .landscapeLeft: 180
+        default: 90
+        }
+    }
 
     private func updateCamSide() {
         switch (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.interfaceOrientation {
@@ -287,16 +331,58 @@ struct ContentView: View {
     }
 }
 
+extension URL: @retroactive Identifiable { public var id: String { absoluteString } }
+
+/// Thin bar that moves with your voice, so you know the mic is working.
+struct MicBar: View {
+    let cam: Camera
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
+            let db = cam.micLevel()
+            let k = CGFloat(((db + 55) / 55).clamped(0, 1))
+            Capsule().fill(.white.opacity(0.25)).frame(width: 80, height: 4)
+                .overlay(alignment: .leading) { Capsule().fill(k > 0.9 ? .red : .green).frame(width: 80 * k, height: 4) }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Minutes of space left at the current quality, and a low-battery warning.
+struct RoomCheck: View {
+    let short: Int
+    let fps: Double
+    var body: some View {
+        let free = (try? URL(fileURLWithPath: NSHomeDirectory())
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? 0
+        // same bitrate formula the recorder uses
+        let px = Double(short) * Double(short) * 16 / 9
+        let bps = min(160e6, max(25e6, px * max(fps, 24) * 0.25)) + 256e3
+        let mins = Int(Double(free) * 8 / bps / 60)
+        let battery = UIDevice.current.batteryLevel
+        let low = battery >= 0 && battery < 0.15
+        HStack(spacing: 6) {
+            Text("\(mins) min space").foregroundStyle(mins < 10 ? .yellow : .white)
+            if low { Text("Battery \(Int(battery * 100))%").foregroundStyle(.yellow) }
+        }
+        .font(.caption2.weight(.semibold))
+        .padding(.horizontal, 8).padding(.vertical, 5)
+        .background(.black.opacity(0.55), in: Capsule())
+        .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true }
+    }
+}
+
 func clock(_ t: TimeInterval) -> String { String(format: "%d:%02d", Int(t) / 60, Int(t) % 60) }
 
 struct TakeBar: View {
     let url: URL
+    let view: () -> Void
     let save: () -> Void
     let delete: () -> Void
     var body: some View {
         let mb = ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) / 1_000_000
         HStack(spacing: 14) {
             Text("Take · \(mb) MB").font(.caption).foregroundStyle(.white)
+            Button(action: view) { Text("View").font(.caption.bold()) }
             Button(action: save) { Text("Save").font(.caption.bold()) }
             Button(role: .destructive, action: delete) { Text("Delete").font(.caption.bold()) }
         }

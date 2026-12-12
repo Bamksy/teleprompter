@@ -57,31 +57,13 @@ struct StyleControls: View {
     }
 }
 
-struct SettingsSheet: View {
-    @Binding var p: Prefs
+/// Saved takes, grouped per script.
+struct TakesSheet: View {
     @ObservedObject var takes: TakeStore
-    var openStyle: () -> Void
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Camera") {
-                    Picker("Camera", selection: $p.backCamera) { Text("Front").tag(false); Text("Back").tag(true) }
-                        .pickerStyle(.segmented)
-                    Toggle("HDR", isOn: $p.hdr)
-                    Toggle("3-second countdown", isOn: $p.countdown)
-                }
-                Section {
-                    sliderRow("Exposure", $p.exposure, -3...3, step: 0.1)
-                    Button("Reset exposure") { p.exposure = 0 }.disabled(p.exposure == 0)
-                    Toggle("Auto white balance", isOn: $p.autoWB)
-                    if !p.autoWB { sliderRow("Warmth", $p.warmth, 3000...9000, step: 100, unit: " K") }
-                } header: { Text("Picture") } footer: { Text("Tap anywhere on the camera to focus and expose on that spot.") }
-                Section("Text box") {
-                    Button("Size, font and colours…", action: openStyle)
-                    Picker("Scrolling", selection: $p.scrollMode) { ForEach(ScrollMode.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) } }
-                    if p.scrollMode == ScrollMode.auto.rawValue { sliderRow("Auto-scroll speed", $p.autoWPM, 60...260, step: 5, unit: " words/min") }
-                }
                 Section {
                     if takes.takes.isEmpty { Text("No saved takes yet").foregroundStyle(.secondary) }
                     ForEach(Dictionary(grouping: takes.takes, by: \.script).sorted { $0.key < $1.key }, id: \.key) { script, list in
@@ -99,7 +81,7 @@ struct SettingsSheet: View {
                 } header: { Text("Saved takes") } footer: { Text("Picking takes to send to Google Drive comes in the next update.") }
             }
             .scrollContentBackground(.hidden)
-            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Takes").navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.fraction(0.45), .large])
         .presentationBackground(.ultraThinMaterial)

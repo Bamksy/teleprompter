@@ -29,9 +29,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var formatsQ: [CamFormat] = []
     private var fps = 30.0
     private var outShort: Int?   // scale the recording down to this short side (2K)
-    private var mirrored = true
-    /// quarter turns the saved video gets on top of upright portrait (the Rotate button), 0...3
-    var turns = 0
+    private var wantTall = true   // portrait take: skip any frame still in the old orientation before the first one is written
     private var writer: AVAssetWriter?
     private var vIn: AVAssetWriterInput?
     private var aIn: AVAssetWriterInput?
@@ -141,7 +139,6 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             dev.unlockForConfiguration()
         } catch { return report("Could not set camera: \(error.localizedDescription)") }
         fps = rate
-        mirrored = p.mirror
         outShort = p.resolution == 1440 && pick.short == 2160 ? 1440 : nil
         let shown = outShort ?? pick.short
         let pixel = pick.hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
@@ -149,8 +146,6 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: pixel]
         }
         if let c = videoOut.connection(with: .video) {
-            // frames stay sensor-landscape; the file gets a rotation tag instead (see makeInputs), like the Camera app
-            if c.isVideoRotationAngleSupported(0) { c.videoRotationAngle = 0 }
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
         }
         DispatchQueue.main.async { self.activeShort = shown; self.activeFPS = rate; self.error = nil }
@@ -175,9 +170,16 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
     }
 
-    func startRecording(name: String) {
+    /// Mic loudness in dB (about -60 quiet … 0 loud), for the level bar.
+    func micLevel() -> Float { audioOut.connection(with: .audio)?.audioChannels.first?.averagePowerLevel ?? -160 }
+
+    /// `angle` = how the phone is held: 90 upright, 0 / 180 sideways. Frames are turned upright before saving,
+    /// so the mirror can only ever flip left-right (Apple's standard way, same as the Camera app).
+    func startRecording(name: String, angle: CGFloat) {
         queue.async {
             guard !self.recording else { return }
+            if let c = self.videoOut.connection(with: .video), c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
+            self.wantTall = angle == 90 || angle == 270
             let dir = FileManager.default.temporaryDirectory
             let stamp = Int(Date().timeIntervalSince1970)
             let url = dir.appendingPathComponent("\(name)_\(stamp).mov")
@@ -234,11 +236,6 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         if width != srcW { settings[AVVideoScalingModeKey] = AVVideoScalingModeResizeAspectFill }
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         v.expectsMediaDataInRealTime = true
-        // frames arrive sensor-landscape; 90 deg makes them upright portrait. No guessing from the phone's sensors.
-        var angle = 90.0 + 90.0 * Double(turns)
-        // the mirror flips the sensor frame left-right, which reads upside down once turned to portrait: turn the other way
-        if mirrored { angle += 180 }
-        v.transform = CGAffineTransform(rotationAngle: angle * .pi / 180)
         let a = AVAssetWriterInput(mediaType: .audio,
                                    outputSettings: audioOut.recommendedAudioSettingsForAssetWriter(writingTo: .mov))
         a.expectsMediaDataInRealTime = true
@@ -252,7 +249,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         guard recording, let w = writer else { return }
         if output === videoOut {
             if !started {
-                guard let pb = CMSampleBufferGetImageBuffer(sb) else { return }
+                guard let pb = CMSampleBufferGetImageBuffer(sb),
+                      (CVPixelBufferGetHeight(pb) > CVPixelBufferGetWidth(pb)) == wantTall else { return }
                 makeInputs(w, width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb),
                            hdr: CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange)
                 guard w.startWriting() else {
