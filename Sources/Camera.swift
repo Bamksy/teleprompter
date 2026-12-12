@@ -154,9 +154,10 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         if let c = videoOut.connection(with: .video) {
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = p.mirror }
         }
+        let dev_ = device
         DispatchQueue.main.async {
             self.activeShort = shown; self.activeFPS = rate; self.error = nil
-            self.previewView?.fixRotation()
+            if let d = dev_ { self.previewView?.attach(d) }
         }
     }
 

@@ -456,15 +456,27 @@ struct CameraPreview: UIViewRepresentable {
         }
         /// The camera finishes starting after the first layout, so redo this when it starts and when the camera changes.
         @objc func refresh() { DispatchQueue.main.async { self.fixRotation() } }
+        // Apple's helper knows how each camera sits in the phone (front and back need different turns)
+        private var coordinator: AVCaptureDevice.RotationCoordinator?
+        private var watch: NSKeyValueObservation?
+
+        /// Called whenever the camera connects or switches.
+        func attach(_ dev: AVCaptureDevice) {
+            if coordinator?.device !== dev {
+                let c = AVCaptureDevice.RotationCoordinator(device: dev, previewLayer: preview)
+                coordinator = c
+                watch = c.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] _, _ in
+                    DispatchQueue.main.async { self?.fixRotation() }
+                }
+            }
+            fixRotation()
+        }
+
         // keep the preview upright, also when the screen rotates
         func fixRotation() {
-            let angle: CGFloat = switch window?.windowScene?.interfaceOrientation {
-            case .landscapeRight: 0
-            case .landscapeLeft: 180
-            case .portraitUpsideDown: 270
-            default: 90
-            }
-            if let c = preview.connection, c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }
+            guard let angle = coordinator?.videoRotationAngleForHorizonLevelPreview,
+                  let c = preview.connection, c.isVideoRotationAngleSupported(angle) else { return }
+            c.videoRotationAngle = angle
         }
         @objc func tapped(_ g: UITapGestureRecognizer) {
             let p = g.location(in: self)
