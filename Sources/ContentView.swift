@@ -23,7 +23,9 @@ struct ContentView: View {
     @State private var autoBase: (date: Date, pos: Int)?
     @State private var note: String?
     @State private var showStrip = false
-    @State private var flipping = false   // hides the camera view while it switches, so the sideways first frame never shows
+    @State private var flipping = false   // blurred while the camera switches, so the sideways first frame never shows
+    @State private var flipAngle = 0.0    // card-flip turn, like the Camera app
+    @State private var flipStart = Date()
     @State private var viewing: URL?
     @State private var oldBrightness: CGFloat?
 
@@ -41,8 +43,9 @@ struct ContentView: View {
                 focusPoint = layerPoint
                 touchFocus()
             }
-            .blur(radius: flipping ? 24 : 0)
-            .opacity(flipping ? 0 : 1)
+            .blur(radius: flipping ? 30 : 0)
+            .scaleEffect(flipping ? 0.94 : 1)
+            .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
             .ignoresSafeArea()
 
             if prefs.p.lightOn {
@@ -185,8 +188,16 @@ struct ContentView: View {
         }
         .task { await scripts.refresh() }
         .onChange(of: prefs.p.backCamera) {
-            withAnimation(.easeIn(duration: 0.15)) { flipping = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { withAnimation(.easeOut(duration: 0.3)) { flipping = false } }
+            flipStart = Date()
+            withAnimation(.easeIn(duration: 0.12)) { flipping = true }
+            withAnimation(.easeInOut(duration: 0.5)) { flipAngle = 180 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { endFlip() }   // in case the camera never reports back
+        }
+        .onChange(of: cam.connected) {
+            guard flipping else { return }
+            // let the turn finish, then clear the blur once the new camera is upright
+            let wait = max(0, 0.5 - Date().timeIntervalSince(flipStart)) + 0.1
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { endFlip() }
         }
         .onChange(of: prefs.p.cameraKey) { cam.apply(prefs.p) }
         .onChange(of: section, initial: true) { loadSection() }
@@ -334,6 +345,13 @@ struct ContentView: View {
         case .landscapeRight: camSide = .leading
         default: camSide = nil
         }
+    }
+
+    private func endFlip() {
+        guard flipping else { return }
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { flipAngle = 0 }        // back face to front face, hidden by the blur
+        withAnimation(.easeOut(duration: 0.28)) { flipping = false }
     }
 
     private func touchFocus() {

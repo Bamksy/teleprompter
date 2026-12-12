@@ -17,6 +17,8 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     @Published private(set) var isRecording = false
     @Published var lastTake: URL?
     @Published var error: String?
+    /// bumps once the camera is set up and its on-screen view is upright (ends the flip animation)
+    @Published private(set) var connected = 0
 
     var onAudio: ((CMSampleBuffer) -> Void)?
     /// the on-screen view; straightened every time the camera (re)connects, since that makes a new, sideways connection
@@ -158,6 +160,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         DispatchQueue.main.async {
             self.activeShort = shown; self.activeFPS = rate; self.error = nil
             if let d = dev_ { self.previewView?.attach(d) }
+            self.connected += 1
         }
     }
 
