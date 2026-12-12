@@ -11,7 +11,7 @@ struct SettingsStrip: View {
     @State private var shown = false   // buttons pop in one after another when the strip opens
 
     enum Item: String, CaseIterable, Identifiable {
-        case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", stabilize = "Stabilize", shape = "Shape", camera = "Camera",
+        case light = "Light", exposure = "Exposure", warmth = "Warmth", mirror = "Mirror", stabilize = "Stabilize", insta = "Insta", grid = "Grid", level = "Level", shape = "Shape", camera = "Camera",
              hdr = "HDR", countdown = "Countdown", scrolling = "Scrolling", textBox = "Text box", takes = "Takes"
         var id: String { rawValue }
     }
@@ -56,6 +56,9 @@ struct SettingsStrip: View {
         case .mirror: p.mirror.toggle()
         case .shape: p.vertical.toggle()
         case .stabilize: p.stabilize.toggle()
+        case .insta: p.instaGuide.toggle()
+        case .grid: p.grid.toggle()
+        case .level: p.level.toggle()
         case .camera: p.backCamera.toggle()
         case .hdr: p.hdr.toggle()
         case .countdown: p.countdown.toggle()
@@ -70,6 +73,9 @@ struct SettingsStrip: View {
         case .light: p.lightOn
         case .mirror: p.mirror
         case .stabilize: p.stabilize && stabOK
+        case .insta: p.instaGuide
+        case .grid: p.grid
+        case .level: p.level
         case .hdr: p.hdr
         case .countdown: p.countdown
         default: false
@@ -94,6 +100,9 @@ struct SettingsStrip: View {
         case .mirror: "arrow.left.and.right"
         case .shape: p.vertical ? "rectangle.portrait" : "rectangle"
         case .stabilize: "hand.raised.slash"
+        case .insta: "play.rectangle.on.rectangle"
+        case .grid: "grid"
+        case .level: "level"
         case .camera: "arrow.triangle.2.circlepath.camera"
         case .hdr: "h.square"
         case .countdown: "timer"

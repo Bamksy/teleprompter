@@ -55,6 +55,9 @@ struct Prefs: Codable, Equatable {
     var autoWB = true
     var warmth = 5500.0
     var countdown = false
+    var grid = false           // 3x3 lines on the preview
+    var level = false          // tilt line on the preview
+    var instaGuide = false     // Instagram Reels buttons drawn over the preview
     // script
     var scriptID = ""
     var section = 0

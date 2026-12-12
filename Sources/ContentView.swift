@@ -48,6 +48,10 @@ struct ContentView: View {
             .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
             .ignoresSafeArea()
 
+            if prefs.p.grid { GridGuide() }
+            if prefs.p.level { LevelGuide() }
+            if prefs.p.instaGuide { InstagramGuide() }
+
             if prefs.p.lightOn {
                 // bright at the screen edge, fading softly toward the middle; corners follow the screen's curve
                 let c = Color(hex: prefs.p.lightHex), w = prefs.p.lightWidth
