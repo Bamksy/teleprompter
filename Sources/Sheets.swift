@@ -62,6 +62,8 @@ struct StyleControls: View {
 struct TakesSheet: View {
     @ObservedObject var takes: TakeStore
     @ObservedObject private var drive = Drive.shared
+    @State private var selecting = false
+    @State private var picked: Set<UUID> = []
 
     var body: some View {
         NavigationStack {
@@ -72,12 +74,18 @@ struct TakesSheet: View {
                         DisclosureGroup("\(script.isEmpty ? "No script" : script) (\(list.count))") {
                             ForEach(list) { t in
                                 HStack {
+                                    if selecting {
+                                        Image(systemName: picked.contains(t.id) ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(picked.contains(t.id) ? Color.accentColor : .secondary)
+                                    }
                                     Text(t.section)
                                     Spacer()
                                     Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(t.mb) MB\(t.uploaded ? " · sent" : "")")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
-                                .swipeActions { Button("Delete", role: .destructive) { delete(t) } }
+                                .contentShape(Rectangle())
+                                .onTapGesture { if selecting { picked.formSymmetricDifference([t.id]) } }
+                                .swipeActions { Button("Delete", role: .destructive) { delete([t]) } }
                             }
                             Button {
                                 drive.send(script: script, takes: list, store: takes)
@@ -89,20 +97,34 @@ struct TakesSheet: View {
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("Takes").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !takes.takes.isEmpty {
+                        Button(selecting ? "Cancel" : "Select") { selecting.toggle(); picked = [] }
+                    }
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    if selecting && !picked.isEmpty {
+                        Button("Delete (\(picked.count))", role: .destructive) {
+                            delete(takes.takes.filter { picked.contains($0.id) })
+                        }.tint(.red)
+                    }
+                }
+            }
         }
         .presentationDetents([.fraction(0.45), .large])
         .presentationBackground(.ultraThinMaterial)
     }
 
-    /// Deletes the video from Photos (iOS asks first; it stays in Recently Deleted 30 days), then from the list.
-    private func delete(_ t: Take) {
+    /// Deletes the videos from Photos in one go (iOS asks once; they stay in Recently Deleted 30 days), then from the list.
+    private func delete(_ list: [Take]) {
+        let ids = Set(list.map(\.id))
+        let drop = { DispatchQueue.main.async { takes.takes.removeAll { ids.contains($0.id) }; picked = []; selecting = false } }
         PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
-            guard status == .authorized || status == .limited else { return }   // can't see Photos: keep the take listed
-            let assets = PHAsset.fetchAssets(withLocalIdentifiers: [t.assetID], options: nil)
-            guard assets.count > 0 else { DispatchQueue.main.async { takes.takes.removeAll { $0.id == t.id } }; return }   // already gone from Photos
-            PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in
-                if ok { DispatchQueue.main.async { takes.takes.removeAll { $0.id == t.id } } }
-            }
+            guard status == .authorized || status == .limited else { return }   // can't see Photos: keep the takes listed
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: list.map(\.assetID), options: nil)
+            guard assets.count > 0 else { drop(); return }   // already gone from Photos
+            PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in if ok { drop() } }
         }
     }
 }
