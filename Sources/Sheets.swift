@@ -58,74 +58,153 @@ struct StyleControls: View {
     }
 }
 
-/// Saved takes, grouped per script.
+/// "2.1 GB" / "240 MB"
+private func size(_ mb: Int) -> String { mb >= 1000 ? String(format: "%.1f GB", Double(mb) / 1000) : "\(mb) MB" }
+
+/// Deletes the videos from Photos in one go (iOS asks once; they stay in Recently Deleted 30 days), then from the list.
+private func deleteTakes(_ list: [Take], from store: TakeStore, done: @escaping () -> Void = {}) {
+    let ids = Set(list.map(\.id))
+    let drop = { DispatchQueue.main.async { store.takes.removeAll { ids.contains($0.id) }; done() } }
+    PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+        guard status == .authorized || status == .limited else { return }   // can't see Photos: keep the takes listed
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: list.map(\.assetID), options: nil)
+        guard assets.count > 0 else { drop(); return }   // already gone from Photos
+        PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in if ok { drop() } }
+    }
+}
+
+/// Saved takes: one folder per script, like the Scripts screen (Banks 2026-12-13). Tap a folder to see, send or delete its takes.
 struct TakesSheet: View {
     @ObservedObject var takes: TakeStore
     @ObservedObject private var drive = Drive.shared
-    @State private var selecting = false
-    @State private var picked: Set<UUID> = []
+
+    private var folders: [(script: String, list: [Take])] {
+        Dictionary(grouping: takes.takes, by: \.script)
+            .map { (script: $0.key, list: $0.value) }
+            .sorted { ($0.list.map(\.date).max() ?? .distantPast) > ($1.list.map(\.date).max() ?? .distantPast) }   // newest first
+    }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    if takes.takes.isEmpty { Text("No saved takes yet").foregroundStyle(.secondary) }
-                    ForEach(Dictionary(grouping: takes.takes, by: \.script).sorted { $0.key < $1.key }, id: \.key) { script, list in
-                        DisclosureGroup("\(script.isEmpty ? "No script" : script) (\(list.count))") {
-                            ForEach(list) { t in
-                                HStack {
-                                    if selecting {
-                                        Image(systemName: picked.contains(t.id) ? "checkmark.circle.fill" : "circle")
-                                            .foregroundStyle(picked.contains(t.id) ? Color.accentColor : .secondary)
-                                    }
-                                    Text(t.section)
-                                    Spacer()
-                                    Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(t.mb) MB\(t.uploaded ? " · sent" : "")")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                .contentShape(Rectangle())
-                                .onTapGesture { if selecting { picked.formSymmetricDifference([t.id]) } }
-                                .swipeActions { Button("Delete", role: .destructive) { delete([t]) } }
+            List {
+                if takes.takes.isEmpty { Text("No saved takes yet").foregroundStyle(.secondary) }
+                ForEach(folders, id: \.script) { f in
+                    NavigationLink(value: f.script) {
+                        HStack(spacing: 12) {
+                            Image(systemName: f.list.allSatisfy(\.uploaded) ? "folder.fill" : "folder")
+                                .foregroundStyle(f.list.allSatisfy(\.uploaded) ? Color.secondary : Color.yellow)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(f.script.isEmpty ? "No script" : f.script).font(.body.weight(.semibold))
+                                let newest = f.list.map(\.date).max() ?? Date()
+                                Text("\(newest.formatted(date: .abbreviated, time: .omitted)) · \(f.list.count) take\(f.list.count == 1 ? "" : "s") · \(size(f.list.reduce(0) { $0 + $1.mb }))")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                if let s = drive.status[f.script] { Text(s).font(.caption).foregroundStyle(.secondary) }
                             }
-                            Button {
-                                drive.send(script: script, takes: list, store: takes)
-                            } label: { Label("Send to editor", systemImage: "icloud.and.arrow.up") }
-                            if let s = drive.status[script] { Text(s).font(.caption).foregroundStyle(.secondary) }
                         }
                     }
-                } header: { Text("Saved takes") } footer: { Text("Send to editor uploads all of a script's takes to Google Drive › Prompter. Your PC editor starts once they're all up.") }
+                }
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("Takes").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if !takes.takes.isEmpty {
-                        Button(selecting ? "Cancel" : "Select") { selecting.toggle(); picked = [] }
+            .navigationDestination(for: String.self) { script in TakeFolder(takes: takes, script: script) }
+        }
+        .presentationDetents([.large])
+        .presentationBackground(.ultraThinMaterial)
+    }
+}
+
+/// One script's takes: date and size each, Select to pick some, Send to editor (all, or the picked ones), Delete.
+struct TakeFolder: View {
+    @ObservedObject var takes: TakeStore
+    @ObservedObject private var drive = Drive.shared
+    let script: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var selecting = false
+    @State private var picked: Set<UUID> = []
+    @State private var askSend = false
+    @State private var toDelete: [Take] = []
+
+    private var list: [Take] { takes.takes.filter { $0.script == script }.sorted { $0.date < $1.date } }
+    /// What Send/Delete act on: the picked takes, or the whole folder when none are picked.
+    private var chosen: [Take] { picked.isEmpty ? list : list.filter { picked.contains($0.id) } }
+    private var name: String { script.isEmpty ? "No script" : script }
+    private func count(_ n: Int) -> String { "\(n) take\(n == 1 ? "" : "s")" }
+
+    var body: some View {
+        List {
+            if list.isEmpty { Text("No takes left in this folder").foregroundStyle(.secondary) }
+            ForEach(list) { t in
+                HStack(spacing: 12) {
+                    if selecting {
+                        Image(systemName: picked.contains(t.id) ? "checkmark.circle.fill" : "circle")
+                            .font(.title3).foregroundStyle(picked.contains(t.id) ? Color.accentColor : .secondary)
                     }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t.section.isEmpty ? "Take" : t.section).font(.subheadline.bold())
+                        Text("\(t.date.formatted(date: .abbreviated, time: .shortened)) · \(size(t.mb))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if t.uploaded { Text("sent").font(.caption).foregroundStyle(.secondary) }
                 }
-                ToolbarItem(placement: .topBarLeading) {
-                    if selecting && !picked.isEmpty {
-                        Button("Delete (\(picked.count))", role: .destructive) {
-                            delete(takes.takes.filter { picked.contains($0.id) })
-                        }.tint(.red)
+                .contentShape(Rectangle())
+                .onTapGesture { if selecting { picked.formSymmetricDifference([t.id]) } }
+                .swipeActions { Button("Delete", role: .destructive) { toDelete = [t] } }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if !list.isEmpty { Button(selecting ? "Done" : "Select") { selecting.toggle(); picked = [] } }
+            }
+            ToolbarItem(placement: .topBarLeading) {
+                if selecting {
+                    Button(picked.count == list.count ? "Select none" : "Select all") {
+                        picked = picked.count == list.count ? [] : Set(list.map(\.id))
                     }
                 }
             }
         }
-        .presentationDetents([.fraction(0.45), .large])
-        .presentationBackground(.ultraThinMaterial)
-    }
-
-    /// Deletes the videos from Photos in one go (iOS asks once; they stay in Recently Deleted 30 days), then from the list.
-    private func delete(_ list: [Take]) {
-        let ids = Set(list.map(\.id))
-        let drop = { DispatchQueue.main.async { takes.takes.removeAll { ids.contains($0.id) }; picked = []; selecting = false } }
-        PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
-            guard status == .authorized || status == .limited else { return }   // can't see Photos: keep the takes listed
-            let assets = PHAsset.fetchAssets(withLocalIdentifiers: list.map(\.assetID), options: nil)
-            guard assets.count > 0 else { drop(); return }   // already gone from Photos
-            PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.deleteAssets(assets) }) { ok, _ in if ok { drop() } }
+        .safeAreaInset(edge: .bottom) {
+            if !list.isEmpty {
+                VStack(spacing: 8) {
+                    if let s = drive.status[script] { Text(s).font(.caption).foregroundStyle(.secondary) }
+                    HStack(spacing: 10) {
+                        if selecting && !picked.isEmpty {
+                            Button(role: .destructive) { toDelete = chosen } label: {
+                                Label("Delete (\(picked.count))", systemImage: "trash").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered).tint(.red).controlSize(.large)
+                        }
+                        Button { askSend = true } label: {
+                            Label(picked.isEmpty ? "Send to editor" : "Send \(picked.count) to editor", systemImage: "paperplane.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                    }
+                }
+                .padding(.horizontal).padding(.vertical, 10)
+                .background(.bar)
+            }
         }
+        .confirmationDialog("Send \(count(chosen.count)) from \(name) to the editor?", isPresented: $askSend, titleVisibility: .visible) {
+            Button("Send to editor") {
+                drive.send(script: script, takes: chosen, store: takes)
+                selecting = false; picked = []
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("It uploads to Google Drive and your PC starts editing once they're all up. You can close the app.") }
+        .confirmationDialog("Delete \(count(toDelete.count))?", isPresented: Binding(get: { !toDelete.isEmpty }, set: { if !$0 { toDelete = [] } }), titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                let gone = toDelete
+                deleteTakes(gone, from: takes) {
+                    picked.subtract(gone.map(\.id)); toDelete = []
+                    if list.isEmpty { selecting = false; dismiss() }
+                }
+            }
+            Button("Cancel", role: .cancel) { toDelete = [] }
+        } message: { Text("They also go to Recently Deleted in Photos, where you can get them back for 30 days.") }
     }
 }
 
