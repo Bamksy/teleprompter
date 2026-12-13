@@ -1,69 +1,40 @@
 BODY
-Insulin can be high, and your cells can still ignore it.
-A big reason is inflammation, and it works through one enzyme called JNK.
-Inflammation stops your cells from responding to insulin properly, so they can't take in the nutrients they need.
+When I was the most depressed I've ever been, I was dealing with a ton of histamine issues and severe gut problems, and I was living in mold, so my body was inflamed pretty much all the time.
 
-To see how that happens, let's start with what insulin normally does.
-Insulin lands on the INSULIN RECEPTOR, a protein on the surface of your cell.
-When insulin binds, the receptor switches on and attaches a small chemical tag called a PHOSPHATE GROUP onto a protein inside the cell called IRS1.
-A phosphate group is a small charged tag that changes how a protein behaves.
+When I started looking into what inflammation does to the body, I found out that insulin can be high and your cells can still ignore it.
 
-Where that tag goes matters a lot.
-The receptor places it on an amino acid spot called TYROSINE.
-Amino acids are the building blocks of a protein, and tyrosine is one specific spot on IRS1.
-Tyrosine tagged IRS1 becomes a docking platform, and that is how the insulin message gets passed on inside the cell.
+Insulin is the hormone that tells your cells to take in sugar from your blood so they can use it for energy.
+Normally insulin lands on a receptor on the surface of your cell, the receptor passes the message inside, and the cell takes in the nutrients it needs.
 
-Now let's look at where inflammation comes in.
-Immune cells release CYTOKINES, which are signaling molecules your immune cells use to talk to the rest of your body.
-One of them is an inflammatory signal called TNF-alpha.
-When TNF-alpha lands on its receptor, it switches on JNK.
+Now considering the fact that your body is inflamed, your immune cells release CYTOKINES, which are signaling molecules your immune cells use to talk to the rest of your body.
+One of them is called TNF-alpha, and when it lands on your cells, it interferes with the insulin message inside the cell.
+So the receptor still receives the insulin, but the message gets cut off before it can do anything.
 
-Here is what JNK does once it is on.
-JNK is a KINASE, which is an enzyme whose job is to attach phosphate groups to other proteins.
-JNK tags IRS1 in the wrong place, and that stops IRS1 from passing the insulin message on.
-The insulin receptor still receives insulin and still switches on.
-The message simply gets cut off at IRS1.
+So the second that message gets blocked, sugar stays in your blood, your pancreas senses it and releases even more insulin, and the signal gets blocked at the same spot every time.
+That is INSULIN RESISTANCE, and you can start to see that the problem is not a lack of insulin, because the message is being edited by inflammation before it can get any further.
 
-That block changes what happens in the rest of your body.
-With IRS1 blocked, glucose stays in your blood.
-Your pancreas senses that and releases even more insulin, but the signal is blocked at the same spot every time.
+Since the insulin keeps piling up, you end up with HYPERINSULINEMIA, which means chronically high insulin in your blood.
 
-Now step back and look at what just happened.
-This is INSULIN RESISTANCE.
-The problem is not a lack of insulin.
-The message is being edited by inflammation before it can get any further.
+Now this is where it starts showing up in your life.
+In the gym, it can give you a bad PUMP, because your muscles store carbs as GLYCOGEN, and when insulin can't get through, your muscles can't fill up with it.
+So even if you are eating plenty of carbs, your pump can still be trash, and that is inflammation driven insulin resistance at work.
 
-The result is that insulin keeps piling up.
-That leaves you with HYPERINSULINEMIA, which means chronically high insulin in your blood.
+It can also cause FREQUENT URINATION, because the extra sugar left in your blood makes your kidneys pull more water out with it.
 
-Once that is happening, it shows up in your body in a few different ways.
-Hyperinsulinemia can cause all sorts of issues.
-One is a bad PUMP in the gym, because it impacts GLYCOGEN at the cellular level.
-Glycogen is the form your muscles store carbs in, and when insulin can't get through, your muscles can't fill up with it.
-Even if you are eating plenty of carbs, your pump still might be trash, and that is inflammation driven insulin resistance at work.
+Then it reaches your brain, because hyperinsulinemia affects how your brain works and can cause ADHD-like symptoms, where you can't focus and you can't get yourself to start anything.
+On top of that, those same cytokines throw off your dopamine and serotonin, the chemicals behind your mood and motivation, and that can show up as CRAVINGS, IRRITABILITY, and feeling low for no clear reason.
 
-It is not only about the gym, though.
-Another is FREQUENT URINATION, because the extra sugar left in your blood makes your kidneys pull more water out with it.
-
-It can also reach your brain.
-Another is ADHD-like symptoms, because hyperinsulinemia affects the brain.
-
-The inflammation behind all of this has its own effects too.
-Those same cytokines can also drive CRAVINGS, IRRITABILITY, and poor blood sugar control.
-
-Now let's tie it all together.
-This is why chronic low grade inflammation so often shows up alongside high blood sugar.
-It keeps JNK switched on.
-Lowering the inflammation takes pressure off that enzyme, and that is what lets insulin's message get through again.
+That is exactly why chronic low grade inflammation so often shows up alongside high blood sugar, and why I'm convinced it was a big part of how I felt.
+When I was at my worst, I thought it was all in my head, but a lot of it was physiological, and when you lower the inflammation, insulin's message can finally get through again.
 
 HOOKS
+When I was the most depressed I've ever been, my body was inflamed and I had no idea it was affecting my insulin.
 Your cells can ignore insulin completely, and inflammation is often the reason.
 Insulin can reach your cell and still fail to get its message through.
-One enzyme called JNK can cut insulin's message in half.
 Inflammation does not block insulin from arriving, it blocks what happens next.
 Your body can make plenty of insulin and still end up with high blood sugar.
-A single tag in the wrong place can shut down insulin signaling.
-TNF-alpha tells your cells to ignore insulin, and here is exactly how.
-Inflammation can block insulin's message at one single protein.
-The insulin receptor works fine, but the message dies one step later.
 This is how inflammation quietly causes insulin resistance.
+TNF-alpha tells your cells to ignore insulin, and here is exactly how.
+The insulin receptor works fine, but the message dies one step later.
+Your brain fog and low motivation might not be only in your head.
+Inflammation can mess with your mood and your pump in the gym at the same time.
