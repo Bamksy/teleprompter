@@ -45,14 +45,22 @@ Even if you are eating plenty of carbs, your pump still might be trash, and that
 It is not only about the gym, though.
 Another is FREQUENT URINATION, because the extra sugar left in your blood makes your kidneys pull more water out with it.
 
-It can also reach your brain.
-Another is ADHD-like symptoms, because hyperinsulinemia affects the brain.
+But the part that matters most to me is what it does to your brain.
+Your brain runs on glucose, so when insulin can't get through, your brain cells can't take in the fuel they need either.
+That is why hyperinsulinemia can show up as ADHD-like symptoms, like brain fog, no focus, and no drive to do anything.
 
-The inflammation behind all of this has its own effects too.
-Those same cytokines can also drive CRAVINGS, IRRITABILITY, and poor blood sugar control.
+The inflammation behind all of this hits your mood directly too.
+Those same cytokines can reach your brain and throw off DOPAMINE and SEROTONIN.
+Dopamine is the chemical behind your motivation and your drive, and serotonin is the chemical behind a stable, calm mood.
+So when inflammation throws those two off, you can start to feel CRAVINGS, IRRITABILITY, anxiety, and a flat, empty kind of depression.
+
+I know this because I was the most depressed I have ever been.
+At the time I had severe gut problems, histamine issues, and I was living in mold, which means my body was running on a ton of inflammation.
+Now considering the fact that inflammation switches on JNK and cuts the insulin message, you can start to see why my brain was not getting what it needed, and why I felt the way I did.
+I was told it was all in my head, but I am convinced a huge part of it was physiological.
 
 Now let's tie it all together.
-This is why chronic low grade inflammation so often shows up alongside high blood sugar.
+This is why chronic low grade inflammation so often shows up alongside high blood sugar, poor blood sugar control, and a low mood.
 It keeps JNK switched on.
 Lowering the inflammation takes pressure off that enzyme, and that is what lets insulin's message get through again.
 
@@ -61,9 +69,9 @@ Your cells can ignore insulin completely, and inflammation is often the reason.
 Insulin can reach your cell and still fail to get its message through.
 One enzyme called JNK can cut insulin's message in half.
 Inflammation does not block insulin from arriving, it blocks what happens next.
-Your body can make plenty of insulin and still end up with high blood sugar.
+I was the most depressed I have ever been, and inflammation blocking insulin was part of why.
 A single tag in the wrong place can shut down insulin signaling.
 TNF-alpha tells your cells to ignore insulin, and here is exactly how.
 Inflammation can block insulin's message at one single protein.
 The insulin receptor works fine, but the message dies one step later.
-This is how inflammation quietly causes insulin resistance.
+Your depression and brain fog might be physiological, and insulin resistance could be part of it.
