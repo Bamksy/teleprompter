@@ -1,11 +1,9 @@
 BODY
+So where have I been? What happened? I owe you all a catch up.
+
 For a long time, I was the most depressed I have ever been in my entire life. And the worst part was that I could not explain why.
 
-On August 13, 2023, I lost my brother. I was 18 years old.
-
-I did not know what to do with that pain, so I pushed every emotion down. I had never learned how to open up comfortably, not to my family, not to my friends, and not even to myself. So I simply buried it and acted like I was fine.
-
-At the same time, my body was falling apart too. I had a ton of severe GUT problems, and I was dealing with HISTAMINE issues, which means my body was reacting to things that should not have been a big deal. On top of that, I was living in MOLD, and I had a ton of issues coming from it.
+My body was falling apart. I had a ton of severe GUT problems, and I was dealing with HISTAMINE issues, which means my body was reacting to things that should not have been a big deal. On top of that, I was living in MOLD, and I had a ton of issues coming from it.
 
 That is where I have been. I took about six to seven months off of social media because I was battling a ton of health problems and severe GUT dysfunction.
 
@@ -15,7 +13,15 @@ And here is what I eventually realized. Insecurity is just your own mind played 
 
 Then during that time I lost my physique, the very thing I had always stayed prideful about, and everything I had built to protect myself fell apart. This is what people call EGO DEATH, which is when your EGO, the version of yourself you built to look strong and keep up appearances, finally breaks down because it cannot hold anymore. It was the most painful stretch of my life, because without that version of me, there was nothing left to hide behind. And that is when I finally started to understand my DEVELOPMENTAL WIRING, which is the way your upbringing and your experiences wired you to think, feel and react.
 
+What I had to bring out was my brother's death. My gut problems came this year, and losing my brother was back in 2023, so they are two separate events, but it all came up after I went through the ego death and learned that I needed to stop suppressing what I felt.
+
+On August 13, 2023, I lost my brother. I was 18 years old.
+
+I did not know what to do with that pain, so I pushed every emotion down. I had never learned how to open up comfortably, not to my family, not to my friends, and not even to myself. So I simply buried it and acted like I was fine.
+
 That is also when the emotional suffocation of my brother's death was brought back to life for me, so that I could finally, once and for all, accept what happened. Only until then was I able to start implementing different practices to fix all of this over time.
+
+And that is exactly why I am telling you all of this. I hope to be more honest with you from here on out, so that I can help others who are going through the same thing.
 
 Now, how do you actually get through that? The first thing we have to do is stop running from what you feel. If you always try to suppress your emotions, they do not disappear, they just sit there and wait.
 
