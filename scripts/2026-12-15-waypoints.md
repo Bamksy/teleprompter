@@ -1,40 +1,34 @@
 BODY
 For a long time, I was the most depressed I have ever been in my entire life. And the worst part was that I could not explain why.
 
-I had a ton of severe GUT problems, and I was dealing with HISTAMINE issues, which means my body was reacting to things that should not have been a big deal. On top of that, I was living in MOLD, and I had a ton of issues coming from it.
+On August 13, 2023, I lost my brother. I was 18 years old.
 
-For the longest time I thought all of this was separate. I thought the depression was a mindset problem, and I thought the gut stuff was just a food problem. I kept trying to think my way out of something that thinking was never going to fix.
+I did not know what to do with that pain, so I pushed every emotion down. I had never learned how to open up comfortably, not to my family, not to my friends, and not even to myself. So I simply buried it and acted like I was fine.
 
-Then I looked into how these things connect, and that is when everything started to make sense.
+At the same time, my body was falling apart too. I had a ton of severe GUT problems, and I was dealing with HISTAMINE issues, which means my body was reacting to things that should not have been a big deal. On top of that, I was living in MOLD, and I had a ton of issues coming from it.
 
-Let's start with the mold. MOLD releases toxins called MYCOTOXINS, which are tiny chemical compounds that float in the air and get into your body when you breathe them in. Your immune system sees those toxins as a threat, and it responds by activating MAST CELLS, which are the immune cells that store and release histamine.
+But underneath all of it, the thing I did not understand back then was that I was deeply insecure. INSECURITY is the constant feeling that you are not enough and that other people are judging you for it. I was so afraid of what others would think that I could not let anyone see me hurting.
 
-HISTAMINE is a chemical your body uses to sound the alarm. A little bit is normal, but when your mast cells keep firing, you get flooded with it.
+And here is what I eventually realized. Insecurity is just your own mind played through the lens of others. Nobody was judging me the way I imagined. It was my own voice coming back to me through other people's faces.
 
-Normally your body clears histamine with an enzyme called DAO, which is short for diamine oxidase, and it is made in your gut. Now considering the fact that my gut was already a mess, my DAO was more than likely not keeping up. So the histamine had nowhere to go, and it just kept building and building.
+Then I hit a point where everything I had built to protect myself fell apart. This is what people call EGO DEATH, which is when your EGO, the version of yourself you built to look strong and keep up appearances, finally breaks down because it cannot hold anymore. It was the most painful stretch of my life, because without that version of me, there was nothing left to hide behind.
 
-That is exactly why my gut got worse and worse. Histamine inflames the gut lining, and an inflamed gut lets things leak into your bloodstream that were never supposed to be there.
+Now, how do you actually get through that? The first thing we have to do is stop running from what you feel. If you always try to suppress your emotions, they do not disappear, they just sit there and wait.
 
-Your immune system responds to that by releasing CYTOKINES, which are chemical messengers that tell your whole body to stay on high alert. One of the main ones is called TNF alpha, and it can travel all the way up to your brain.
+The next thing you have to do is let yourself feel it all the way. You need to say it out loud. You need to admit that you are hurting. Just let it be there.
 
-Once those cytokines reach your brain, they switch on an enzyme called IDO. IDO takes TRYPTOPHAN, which is the raw material your body needs to make SEROTONIN, and diverts it away into a different pathway entirely. So paradoxically, the more inflamed I was, the less serotonin I was able to make.
+The third thing is to become content with those emotions. That means you no longer need the pain to go away in order to be okay. You are simply the observer of it.
 
-And here is the part most people never hear. Around ninety percent of your serotonin is made in your gut, so when your gut is inflamed, you are cutting off the supply at the source.
-
-Inflammation also throws off DOPAMINE, which is the chemical behind your motivation and your drive. You can start to see why I had no energy, no motivation, and no desire to do anything.
-
-So the sadness, the heaviness and the complete lack of drive were never a weakness in my character. My body was inflamed, my gut was broken, my immune system was in overdrive, and my brain chemistry was being pulled apart from the inside.
-
-That is why I believe what I went through was physiological. It was not only psychological. And if you are in the same place I was, please understand that it might not be in your head at all.
+That is why I believe what I went through was not only psychological. My body was carrying all of the emotions I refused to feel. And if you are in the same place I was, please understand that you do not have to hide it anymore.
 
 HOOKS
-I was the most depressed I have ever been, and it had nothing to do with my mindset.
-Nobody told me that the mold I was living in could be the reason I felt so empty.
-My gut was destroying my mood, and I had no idea.
-I thought I was broken mentally, but my body was on fire.
-Most people think depression starts in the brain, but mine started in my gut.
-The enzyme in your gut that clears histamine might be the reason you feel so low.
-Mold, histamine and a broken gut took me to the darkest place of my life.
-Your depression might not be psychological at all.
-Here is the real story of where I have been, and what nobody explained to me.
-I spent so long blaming my mind when my body was the problem.
+I lost my brother when I was 18, and I pushed every emotion down.
+Nobody told me that my insecurity was just my own mind played through the lens of others.
+The most depressed I have ever been started on August 13, 2023.
+I went through an ego death, and it was the most painful stretch of my life.
+I never learned how to open up, and it almost destroyed me.
+Insecurity is not what other people think of you, it is what you think of yourself.
+I buried the pain of losing my brother, and my body paid for it.
+You do not have to make the pain go away to be okay.
+Here is what happened when I finally stopped running from my emotions.
+I thought I was fine, but I had never actually grieved.
