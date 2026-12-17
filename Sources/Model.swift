@@ -280,7 +280,7 @@ func tokens(_ transcript: String) -> [String] {
 /// - Locked at the start until he says the opening words (off-script chat doesn't move it).
 /// - Then follows forward within a short window, ignoring ad-libs.
 /// - Never jumps ahead to a far-off part: off-script talk leaves it where it is (Banks 2026-12-17).
-/// - Saying the part's opening words again takes it back to the start (a restart).
+/// - Never goes back by itself either: Banks restarts a take with the reset button (one-take videos).
 final class Follower: ObservableObject {
     @Published private(set) var pos = 0
     @Published private(set) var locked = true
@@ -304,21 +304,9 @@ final class Follower: ObservableObject {
         processed = max(0, all.count - 1)   // the last word is still being revised: look at it again next time
         guard !fresh.isEmpty else { return }
         if locked { unlock(Array(all.suffix(8))); return }
-        if pos > 15, restarted(Array(all.suffix(8))) { return }
         for s in fresh where !stopWords.contains(s) {
             if let j = next(s, from: pos, to: pos + 8) { pos = j }
         }
-    }
-
-    /// Three or more of the opening words, in order: he started the part over.
-    private func restarted(_ recent: [String]) -> Bool {
-        var last = -1, hits = 0
-        for s in recent where !stopWords.contains(s) {
-            if let j = next(s, from: last + 1, to: 15) { last = j; hits += 1 }
-        }
-        guard hits >= 3 else { return false }
-        pos = last
-        return true
     }
 
     private func next(_ s: String, from: Int, to: Int) -> Int? {
