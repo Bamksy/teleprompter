@@ -52,8 +52,8 @@ struct PrompterBox: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .offset(y: -CGFloat(cur) * lineH + drag)
-        .animation(.smooth(duration: 0.35), value: cur)
-        .animation(.easeOut(duration: 0.15), value: pos)
+        .animation(.smooth(duration: 0.2), value: cur)
+        .animation(.easeOut(duration: 0.08), value: pos)
         .frame(width: p.boxWidth, height: CGFloat(p.boxLines) * lineH, alignment: .top)
         .clipped()
         .background(Color(hex: p.bgHex).opacity(p.bgOpacity))

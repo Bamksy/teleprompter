@@ -250,6 +250,8 @@ struct ContentView: View {
                     RoundedRectangle(cornerRadius: cam.isRecording ? 6 : 30)
                         .fill(.red).frame(width: cam.isRecording ? 30 : 58, height: cam.isRecording ? 30 : 58)
                 }
+                .frame(width: 100, height: 100)
+                .contentShape(Circle())   // the whole circle and a bit around it, not just the ring and the dot
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: cam.isRecording)
             .accessibilityLabel(cam.isRecording ? "Stop recording" : "Record")
@@ -461,14 +463,25 @@ struct TakeBar: View {
     let delete: () -> Void
     var body: some View {
         let mb = ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) / 1_000_000
-        HStack(spacing: 14) {
-            Text("Take · \(mb) MB").font(.caption).foregroundStyle(.white)
-            Button(action: view) { Text("View").font(.caption.bold()) }
-            Button(action: save) { Text("Save").font(.caption.bold()) }
-            Button(role: .destructive, action: delete) { Text("Delete").font(.caption.bold()) }
+        VStack(spacing: 8) {
+            Text("Take · \(mb) MB").font(.caption).foregroundStyle(.white.opacity(0.8))
+            HStack(spacing: 10) {
+                pill("View", .white.opacity(0.22), view)
+                pill("Save", .blue, save)
+                pill("Delete", .red.opacity(0.85), delete)
+            }
         }
-        .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(.black.opacity(0.7), in: Capsule())
+        .padding(10)
+        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func pill(_ t: String, _ c: Color, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            Text(t).font(.body.bold()).foregroundStyle(.white)
+                .frame(minWidth: 80, minHeight: 46)
+                .background(c, in: Capsule())
+                .contentShape(Capsule())
+        }
     }
 }
 

@@ -279,22 +279,22 @@ func tokens(_ transcript: String) -> [String] {
 /// Tracks where Banks is in the script from what he says.
 /// - Locked at the start until he says the opening words (off-script chat doesn't move it).
 /// - Then follows forward within a short window, ignoring ad-libs.
-/// - Jumps anywhere only when two different rare script words are heard close together.
+/// - Never jumps ahead to a far-off part: off-script talk leaves it where it is (Banks 2026-12-17).
+/// - Saying the part's opening words again takes it back to the start (a restart).
 final class Follower: ObservableObject {
     @Published private(set) var pos = 0
     @Published private(set) var locked = true
     @Published private(set) var words: [Word] = []
     private var processed = 0
-    private var unmatched: [String] = []
 
     func load(_ w: [Word], transcript: String) { words = w; reset(transcript: transcript) }
 
     func reset(transcript: String) {
-        pos = 0; locked = true; unmatched = []
+        pos = 0; locked = true
         processed = tokens(transcript).count
     }
 
-    func jump(to i: Int) { guard !words.isEmpty else { return }; pos = i.clamped(0, words.count - 1); locked = false; unmatched = [] }
+    func jump(to i: Int) { guard !words.isEmpty else { return }; pos = i.clamped(0, words.count - 1); locked = false }
 
     func hear(_ transcript: String) {
         guard !words.isEmpty else { return }
@@ -304,11 +304,21 @@ final class Follower: ObservableObject {
         processed = max(0, all.count - 1)   // the last word is still being revised: look at it again next time
         guard !fresh.isEmpty else { return }
         if locked { unlock(Array(all.suffix(8))); return }
+        if pos > 15, restarted(Array(all.suffix(8))) { return }
         for s in fresh where !stopWords.contains(s) {
-            if let j = next(s, from: pos, to: pos + 20) { pos = j }
-            else if !unmatched.contains(s) { unmatched = Array((unmatched + [s]).suffix(8)) }
+            if let j = next(s, from: pos, to: pos + 8) { pos = j }
         }
-        strongJump()
+    }
+
+    /// Three or more of the opening words, in order: he started the part over.
+    private func restarted(_ recent: [String]) -> Bool {
+        var last = -1, hits = 0
+        for s in recent where !stopWords.contains(s) {
+            if let j = next(s, from: last + 1, to: 15) { last = j; hits += 1 }
+        }
+        guard hits >= 3 else { return false }
+        pos = last
+        return true
     }
 
     private func next(_ s: String, from: Int, to: Int) -> Int? {
@@ -324,19 +334,5 @@ final class Follower: ObservableObject {
             if let j = next(s, from: last + 1, to: 15) { last = j; hits.insert(words[j].norm) }
         }
         if hits.count >= min(2, opening.count), last >= 0 { pos = last; locked = false }
-    }
-
-    private func strongJump() {
-        var cands: [(j: Int, s: String)] = []
-        for s in unmatched {
-            for (j, w) in words.enumerated() where w.weight >= 2 && (j < pos - 3 || j > pos + 20) && similar(s, w.norm) {
-                cands.append((j, s))
-            }
-        }
-        for a in cands {
-            for b in cands where b.s != a.s && abs(a.j - b.j) <= 15 {
-                pos = max(a.j, b.j); unmatched = []; return
-            }
-        }
     }
 }
