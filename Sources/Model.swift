@@ -280,6 +280,7 @@ func tokens(_ transcript: String) -> [String] {
 /// - Locked at the start until he says the opening words (off-script chat doesn't move it).
 /// - Then follows forward within a short window, ignoring ad-libs.
 /// - Never jumps ahead to a far-off part: off-script talk leaves it where it is (Banks 2026-12-17).
+/// - Catches up when he is clearly reading further on (see catchUp).
 /// - Never goes back by itself either: Banks restarts a take with the reset button (one-take videos).
 final class Follower: ObservableObject {
     @Published private(set) var pos = 0
@@ -306,6 +307,26 @@ final class Follower: ObservableObject {
         if locked { unlock(Array(all.suffix(8))); return }
         for s in fresh where !stopWords.contains(s) {
             if let j = next(s, from: pos, to: pos + 8) { pos = j }
+        }
+        catchUp(all.suffix(10).filter { !stopWords.contains($0) })
+    }
+
+    /// The recognizer sometimes drops a few words and he gets more than 8 words ahead; without this the
+    /// box stays stuck on one word for good. Catch up only on proof he's reading: the last 3 words he said
+    /// (or 2 rare script words) found in order, close together, a little further ahead. One stray word never moves it.
+    private func catchUp(_ heard: [String]) {
+        for need in [3, 2] {
+            let recent = Array(heard.suffix(need))
+            guard recent.count == need else { continue }
+            var from = pos + 1, first = -1, last = -1, rare = true
+            for s in recent {
+                let to = first < 0 ? pos + 40 : last + 4   // the run itself must be tight
+                guard let j = next(s, from: from, to: to) else { last = -1; break }
+                if first < 0 { first = j }
+                rare = rare && words[j].weight >= 2
+                last = j; from = j + 1
+            }
+            if last > pos, need == 3 || rare { pos = last; return }
         }
     }
 

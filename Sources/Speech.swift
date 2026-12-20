@@ -1,3 +1,4 @@
+import AVFoundation
 import Speech
 
 /// On-device speech recognition fed with the camera's own mic buffers (no second mic consumer).
@@ -22,15 +23,34 @@ final class Speech: ObservableObject {
     /// Rare script words (ZONULIN, TLR4...) the recognizer should expect. Applied by restarting.
     var hints: [String] = [] { didSet { DispatchQueue.main.async { self.restart() } } }
 
+    private var modern: AnyObject?   // iOS 26+: Apple's newer recognizer (Live26) instead of the old one
+
     func start() {
         SFSpeechRecognizer.requestAuthorization { s in
             DispatchQueue.main.async {
                 guard s == .authorized else { self.status = "Speech permission is off (Settings → Prompter)."; return }
-                self.running = true
-                self.begin()
-                self.startWatchdog()
+                if #available(iOS 26, *) {
+                    self.status = "getting Apple's speech model…"
+                    Task { @MainActor in
+                        if let live = await Live26.make(onText: { [weak self] t in self?.text = t }) {
+                            self.lock.lock(); self.modern = live; self.lock.unlock()
+                            self.status = "listening (iOS 26 recognizer)"
+                        } else {
+                            self.startOld()   // model unavailable: fall back
+                        }
+                    }
+                } else {
+                    self.startOld()
+                }
             }
         }
+    }
+
+    // main thread
+    private func startOld() {
+        running = true
+        begin()
+        startWatchdog()
     }
 
     // main thread
@@ -83,7 +103,70 @@ final class Speech: ObservableObject {
 
     /// Called on the capture queue for every mic buffer.
     func append(_ sb: CMSampleBuffer) {
-        lock.lock(); let r = request; lock.unlock()
+        lock.lock(); let r = request; let m = modern; lock.unlock()
+        if #available(iOS 26, *), let live = m as? Live26 { live.feed(sb); return }
         r?.appendAudioSampleBuffer(sb)
+    }
+}
+
+/// Apple's iOS 26 recognizer (SpeechAnalyzer + SpeechTranscriber): built for long, continuous speech and
+/// gives quick "volatile" guesses that firm up, which is what the voice follow needs.
+/// shortcut: script hints (rare words) aren't passed to it, add AnalysisContext if it mishears them.
+@available(iOS 26, *)
+final class Live26 {
+    private let input: AsyncStream<AnalyzerInput>.Continuation
+    private let outFormat: AVAudioFormat
+    private var converter: AVAudioConverter?   // capture queue only
+    private let analyzer: SpeechAnalyzer
+
+    private init(input: AsyncStream<AnalyzerInput>.Continuation, format: AVAudioFormat, analyzer: SpeechAnalyzer) {
+        self.input = input; outFormat = format; self.analyzer = analyzer
+    }
+
+    @MainActor static func make(onText: @escaping (String) -> Void) async -> Live26? {
+        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else { return nil }
+        let tr = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+        do {
+            if let req = try await AssetInventory.assetInstallationRequest(supporting: [tr]) { try await req.downloadAndInstall() }
+        } catch { return nil }
+        guard let fmt = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [tr]) else { return nil }
+        let (stream, cont) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        let analyzer = SpeechAnalyzer(modules: [tr])
+        do { try await analyzer.start(inputSequence: stream) } catch { return nil }
+        let live = Live26(input: cont, format: fmt, analyzer: analyzer)
+        Task {
+            var done = ""   // finalized text so far; the volatile guess goes after it
+            do {
+                for try await r in tr.results {
+                    let t = String(r.text.characters).trimmingCharacters(in: .whitespaces)
+                    if r.isFinal { done += t + " " }
+                    let shown = r.isFinal ? done : done + t
+                    await MainActor.run { onText(shown) }
+                }
+            } catch {}
+        }
+        return live
+    }
+
+    /// Camera mic buffer -> the format the model wants. Called on the capture queue.
+    func feed(_ sb: CMSampleBuffer) {
+        guard let fd = CMSampleBufferGetFormatDescription(sb),
+              let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd),
+              let inFmt = AVAudioFormat(streamDescription: asbd) else { return }
+        let n = AVAudioFrameCount(CMSampleBufferGetNumSamples(sb))
+        guard n > 0, let inBuf = AVAudioPCMBuffer(pcmFormat: inFmt, frameCapacity: n) else { return }
+        inBuf.frameLength = n
+        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sb, at: 0, frameCount: Int32(n), into: inBuf.mutableAudioBufferList) == noErr else { return }
+        if converter?.inputFormat != inFmt { converter = AVAudioConverter(from: inFmt, to: outFormat) }
+        guard let conv = converter else { return }
+        let cap = AVAudioFrameCount(Double(n) * outFormat.sampleRate / inFmt.sampleRate) + 16
+        guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: cap) else { return }
+        var given = false
+        var err: NSError?
+        conv.convert(to: out, error: &err) { _, status in
+            if given { status.pointee = .noDataNow; return nil }
+            given = true; status.pointee = .haveData; return inBuf
+        }
+        if err == nil, out.frameLength > 0 { input.yield(AnalyzerInput(buffer: out)) }
     }
 }
