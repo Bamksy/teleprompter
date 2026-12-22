@@ -15,12 +15,15 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
     private var scheme: String { "com.googleusercontent.apps." + clientID.replacingOccurrences(of: ".apps.googleusercontent.com", with: "") }
     private var redirect: String { scheme + ":/oauth" }
 
-    /// script title -> what the Takes screen shows ("Sending 2 of 5", "Sent to editor", an error)
+    /// script title -> what the Takes screen shows ("Sending 42%", "Sent to editor", an error)
     @Published var status: [String: String] = [:]
+    /// script title -> 0...1 while its takes upload
+    @Published var progress: [String: Double] = [:]
 
     /// One send = one reel folder. Kept on disk so a relaunch in the background can finish it.
     private struct Batch: Codable { var script: String; var folder: String; var parent: String; var holding: String
-                                    var takeIDs: [UUID]; var left: Int; var failed = false }
+                                    var takeIDs: [UUID]; var left: Int; var failed = false
+                                    var total: Int?; var sent: Int? }   // bytes; optional so a send saved by an older version still loads
     private var batches: [String: Batch] {
         get { UserDefaults.standard.data(forKey: "driveBatches").flatMap { try? JSONDecoder().decode([String: Batch].self, from: $0) } ?? [:] }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "driveBatches") }
@@ -66,7 +69,8 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
 
                 let id = UUID().uuidString
                 lock.withLock { batches[id] = Batch(script: script, folder: reel, parent: root, holding: holding,
-                                                    takeIDs: files.map(\.2), left: files.count) }
+                                                    takeIDs: files.map(\.2), left: files.count,
+                                                    total: files.reduce(0) { $0 + ((try? $1.0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }) }
                 for (url, name, _) in files {
                     var r = URLRequest(url: URL(string: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable")!)
                     r.httpMethod = "POST"
@@ -85,7 +89,7 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                     task.taskDescription = "\(id)|\(url.path)"
                     task.resume()
                 }
-                show(script, "Sending \(files.count) take\(files.count == 1 ? "" : "s")… (you can close the app)")
+                showProgress()
             } catch {
                 show(script, (error as? Fail)?.text ?? "Couldn't send: \(error.localizedDescription)")
             }
@@ -107,6 +111,28 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
 
     // MARK: - Background upload results
 
+    private var lastShown = Date.distantPast   // only touched on the session's own (serial) queue
+
+    func urlSession(_ s: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        guard Date().timeIntervalSince(lastShown) > 0.3 else { return }
+        lastShown = Date()
+        showProgress()
+    }
+
+    /// Percent of every running send: bytes of its finished takes + what its running uploads have sent so far.
+    /// Asks iOS for the numbers instead of counting, so it's right again after the app was closed.
+    func showProgress() {
+        session.getAllTasks { [self] tasks in
+            for (id, b) in lock.withLock({ batches }) where !b.failed {
+                guard let total = b.total, total > 0 else { continue }
+                let moving = tasks.filter { $0.state != .completed && ($0.taskDescription ?? "").hasPrefix(id) }
+                    .reduce(0) { $0 + Int($1.countOfBytesSent) }
+                let k = min(0.99, Double((b.sent ?? 0) + moving) / Double(total))   // 100% is "Sent to editor"
+                show(b.script, "Sending \(Int(k * 100))% · \(b.takeIDs.count - b.left) of \(b.takeIDs.count) takes up", k)
+            }
+        }
+    }
+
     func urlSession(_ s: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let parts = (task.taskDescription ?? "").split(separator: "|", maxSplits: 1).map(String.init)
         guard parts.count == 2 else { return }
@@ -117,10 +143,11 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
         lock.withLock {
             guard var b = batches[parts[0]] else { return }
             b.left -= 1; if !ok { b.failed = true }
+            b.sent = (b.sent ?? 0) + Int(task.countOfBytesSent)
             if b.left == 0 { batches[parts[0]] = nil; done = b } else { batches[parts[0]] = b }
             if !ok { show(b.script, "A take failed to send. Try again.") }
-            else if b.left > 0 { show(b.script, "Sending… \(b.left) left") }
         }
+        if ok { showProgress() }
         guard let b = done, !b.failed else { return }
         let bg = UIApplication.shared.beginBackgroundTask()
         Task {
@@ -246,7 +273,9 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
         }
     }
 
-    private func show(_ script: String, _ text: String) { DispatchQueue.main.async { self.status[script] = text } }
+    private func show(_ script: String, _ text: String, _ done: Double? = nil) {
+        DispatchQueue.main.async { self.status[script] = text; self.progress[script] = done }
+    }
 }
 
 private struct Fail: Error { let text: String; init(_ t: String) { text = t } }

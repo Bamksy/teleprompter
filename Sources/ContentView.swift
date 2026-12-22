@@ -50,7 +50,10 @@ struct ContentView: View {
 
             if prefs.p.grid { GridGuide() }
             if prefs.p.level { LevelGuide() }
-            if prefs.p.instaGuide { InstagramGuide() }
+            if prefs.p.instaGuide {
+                InstagramGuide()
+                TakesButton { sheet = .takes }.disabled(cam.isRecording)
+            }
 
             if prefs.p.lightOn {
                 // bright at the screen edge, fading softly toward the middle; corners follow the screen's curve

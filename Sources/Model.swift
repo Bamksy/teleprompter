@@ -102,9 +102,18 @@ struct Take: Codable, Identifiable {
     var uploaded = false
 }
 
+/// The scripts renamed on 2026-12-22 (Banks: "tribal loyalty, leptin, waypoints, what are these names?"), so takes saved before that show the new name too.
+private let renamed = ["microglia": "Microglia", "microglia-cleanup": "Microglia 2", "jnk-pathway": "Insulin", "leptin": "Binge eating",
+    "waypoints": "Personal journey", "shame-hiding": "Shame", "neuroinflammation": "Depression", "chronoburn": "Past and future",
+    "tribal-loyalty": "Groupthink", "cognitive-distortions": "Distorted thinking", "gut-health": "Bloating",
+    "mast-cells": "Histamine 1", "acid-reflux": "Histamine 2", "histamine-3am": "Histamine 3"]
+
 final class TakeStore: ObservableObject {
     @Published var takes: [Take] { didSet { if let d = try? JSONEncoder().encode(takes) { UserDefaults.standard.set(d, forKey: "takes") } } }
-    init() { takes = UserDefaults.standard.data(forKey: "takes").flatMap { try? JSONDecoder().decode([Take].self, from: $0) } ?? [] }
+    init() {
+        let saved = UserDefaults.standard.data(forKey: "takes").flatMap { try? JSONDecoder().decode([Take].self, from: $0) } ?? []
+        takes = saved.map { var t = $0; t.script = renamed[t.script] ?? t.script; return t }
+    }
 }
 
 // MARK: - Scripts
@@ -121,6 +130,12 @@ struct Script: Codable, Identifiable, Hashable {
         if let c = created { return c }
         let name = id.dropFirst(3).prefix(10)   // "gh:YYYY-MM-DD-..."
         return remote ? Script.dayFormat.date(from: String(name)) : nil
+    }
+    /// "2026-12-22-histamine-1.md" -> "Histamine 1"
+    static func title(_ file: String) -> String {
+        let s = String(file.dropLast(3)).replacingOccurrences(of: #"^\d{4}-\d{2}-\d{2}-"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: "-", with: " ")
+        return s.prefix(1).uppercased() + s.dropFirst()
     }
     static let dayFormat: DateFormatter = { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f }()
     // parsing on every redraw made the scripts list lag; parse each text once
@@ -168,7 +183,6 @@ final class ScriptStore: ObservableObject {
     /// Pulls every scripts/*.md from the GitHub repo. Newest first when files are named YYYY-MM-DD-name.md.
     func refresh() async {
         struct Item: Decodable { let name: String; let sha: String; let download_url: String? }
-        let old = Dictionary(scripts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         status = "Updating…"
         do {
             let api = URL(string: "https://api.github.com/repos/Bamksy/teleprompter/contents/scripts")!
@@ -176,12 +190,15 @@ final class ScriptStore: ObservableObject {
             let items = try JSONDecoder().decode([Item].self, from: d).filter { $0.name.hasSuffix(".md") }
             var remote: [Script] = []
             for it in items.sorted(by: { $0.name > $1.name }) {
-                // an in-app edit wins until the file changes on GitHub (e.g. edited via Jarvis/Telegram), then GitHub wins
-                if let o = old["gh:" + it.name], o.editedFrom == it.sha { remote.append(o); continue }
+                // an in-app edit wins until the file changes on GitHub (e.g. edited via Jarvis/Telegram), then GitHub wins.
+                // Matched by content, so the edit survives the file being renamed there.
+                if var o = scripts.first(where: { $0.remote && $0.editedFrom == it.sha }) {
+                    if o.id != "gh:" + it.name { o.id = "gh:" + it.name; o.title = Script.title(it.name) }
+                    remote.append(o); continue
+                }
                 guard let u = it.download_url.flatMap(URL.init(string:)) else { continue }
                 let (t, _) = try await URLSession.shared.data(from: u)
-                let title = String(it.name.dropLast(3)).replacingOccurrences(of: #"^\d{4}-\d{2}-\d{2}-"#, with: "", options: .regularExpression)
-                remote.append(Script(id: "gh:" + it.name, title: title,
+                remote.append(Script(id: "gh:" + it.name, title: Script.title(it.name),
                                      text: String(decoding: t, as: UTF8.self), remote: true, sha: it.sha))
             }
             scripts = remote + scripts.filter { !$0.remote }

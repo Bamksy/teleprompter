@@ -54,6 +54,29 @@ final class Tilt: ObservableObject {
     func stop() { m.stopDeviceMotionUpdates() }
 }
 
+/// Sits where Instagram writes "Reels" and opens the takes (Banks 2026-12-22). Shows the percent while takes upload.
+struct TakesButton: View {
+    @ObservedObject private var drive = Drive.shared
+    let open: () -> Void
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 8) {
+                    Text("Takes").font(.system(size: 24, weight: .bold))
+                    Image(systemName: "chevron.down").font(.system(size: 14, weight: .bold))
+                }
+                if let k = drive.progress.values.min() {
+                    Text("Sending \(Int(k * 100))%").font(.caption.bold().monospacedDigit()).foregroundStyle(.yellow)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
 /// What Instagram's Reels screen puts on top of the video, so you keep your face and hands clear of it.
 /// Look-alike icons (SF Symbols), not Instagram's own artwork.
 struct InstagramGuide: View {
@@ -72,9 +95,7 @@ struct InstagramGuide: View {
                 VStack(spacing: 0) {
                     // top bar
                     HStack {
-                        Text("Reels").font(.system(size: 24, weight: .bold))
-                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .bold))
-                        Spacer()
+                        Spacer()   // "Reels" goes here in Instagram; Prompter has its Takes button there (TakesButton)
                         Image(systemName: "camera").font(.system(size: 22))
                     }
                     .padding(.horizontal, 16).padding(.top, 6)

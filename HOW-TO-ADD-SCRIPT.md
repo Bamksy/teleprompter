@@ -5,8 +5,11 @@ It refreshes when the app opens, and when Banks pulls down on the Scripts list.
 Adding a script never needs an app build (Codemagic ignores `scripts/**` and `*.md`).
 
 ## File
-- Path: `scripts/YYYY-MM-DD-<reel-name>.md`, for example `scripts/2026-12-09-microglia.md`.
-  The date prefix sorts the newest first, and the app shows the file name (without `.md`) as the title.
+- Path: `scripts/YYYY-MM-DD-<name>.md`, for example `scripts/2026-12-22-histamine-1.md` (shows as "Histamine 1").
+  The date prefix sorts the newest first, and the app shows the rest of the file name as the title.
+- `<name>` = the 1-2 plain words Banks would call the topic out loud (histamine, binge eating, bloating), never a side detail or a
+  clever nickname (not leptin, waypoints, tribal-loyalty). Another video on a topic that's already there gets the next number:
+  `histamine-4`, `bloating-2` (Banks 2026-12-22, asked for it many times).
 - Same name again = update that script (overwrite it).
 - Plain text, UTF-8. Lines starting with `#` are ignored.
 

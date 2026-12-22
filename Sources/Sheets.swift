@@ -74,9 +74,22 @@ private func deleteTakes(_ list: [Take], from store: TakeStore, done: @escaping 
 }
 
 /// Saved takes: one folder per script, like the Scripts screen (Banks 2026-12-13). Tap a folder to see, send or delete its takes.
+/// What a send is doing: "Sending 42% · 3 of 7 takes up" with a bar, or the plain message.
+struct SendStatus: View {
+    @ObservedObject private var drive = Drive.shared
+    let script: String
+    var body: some View {
+        if let s = drive.status[script] {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(s).font(.caption.monospacedDigit()).foregroundStyle(drive.progress[script] == nil ? Color.secondary : Color.primary)
+                if let k = drive.progress[script] { ProgressView(value: k).tint(.yellow) }
+            }
+        }
+    }
+}
+
 struct TakesSheet: View {
     @ObservedObject var takes: TakeStore
-    @ObservedObject private var drive = Drive.shared
 
     private var folders: [(script: String, list: [Take])] {
         Dictionary(grouping: takes.takes, by: \.script)
@@ -98,7 +111,7 @@ struct TakesSheet: View {
                                 let newest = f.list.map(\.date).max() ?? Date()
                                 Text("\(newest.formatted(date: .abbreviated, time: .omitted)) · \(f.list.count) take\(f.list.count == 1 ? "" : "s") · \(size(f.list.reduce(0) { $0 + $1.mb }))")
                                     .font(.caption).foregroundStyle(.secondary)
-                                if let s = drive.status[f.script] { Text(s).font(.caption).foregroundStyle(.secondary) }
+                                SendStatus(script: f.script)
                             }
                         }
                     }
@@ -169,7 +182,7 @@ struct TakeFolder: View {
         .safeAreaInset(edge: .bottom) {
             if !list.isEmpty {
                 VStack(spacing: 8) {
-                    if let s = drive.status[script] { Text(s).font(.caption).foregroundStyle(.secondary) }
+                    SendStatus(script: script)
                     HStack(spacing: 10) {
                         if selecting && !picked.isEmpty {
                             Button(role: .destructive) { toDelete = chosen } label: {
