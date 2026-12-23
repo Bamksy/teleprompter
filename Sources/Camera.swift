@@ -250,8 +250,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
             width = Int((Double(srcW) * k / 2).rounded()) * 2
             height = Int((Double(srcH) * k / 2).rounded()) * 2
         }
-        // shortcut: fixed bits-per-pixel bitrate (capped); tune if takes look worse than the Camera app
-        let bitrate = min(160_000_000, max(25_000_000, Int(Double(width * height) * fps * 0.25)))
+        let bitrate = Int(videoBitrate(pixels: Double(width * height), fps: fps))
         var compression: [String: Any] = [AVVideoAverageBitRateKey: bitrate,
                                           AVVideoExpectedSourceFrameRateKey: Int(fps)]
         var settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc,
@@ -310,4 +309,11 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
 
 extension Comparable {
     func clamped(_ lo: Self, _ hi: Self) -> Self { min(max(self, lo), hi) }
+}
+
+/// Target video bitrate in bits per second. The recorder and the space-left estimate both use this.
+/// 1080p up to 60 fps is a flat 20 Mbps; everything else is a capped bits-per-pixel rate.
+func videoBitrate(pixels: Double, fps: Double) -> Double {
+    if pixels <= 1920 * 1080 && fps <= 60 { return 20e6 }
+    return min(160e6, max(25e6, pixels * fps * 0.25))
 }

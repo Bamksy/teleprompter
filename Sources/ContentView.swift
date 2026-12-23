@@ -440,9 +440,8 @@ struct RoomCheck: View {
     var body: some View {
         let free = (try? URL(fileURLWithPath: NSHomeDirectory())
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? 0
-        // same bitrate formula the recorder uses
         let px = Double(short) * Double(short) * 16 / 9
-        let bps = min(160e6, max(25e6, px * max(fps, 24) * 0.25)) + 256e3
+        let bps = videoBitrate(pixels: px, fps: max(fps, 24)) + 256e3
         let mins = Int(Double(free) * 8 / bps / 60)
         let battery = UIDevice.current.batteryLevel
         let low = battery >= 0 && battery < 0.15
