@@ -88,6 +88,36 @@ struct SendStatus: View {
     }
 }
 
+/// The same bar on the camera screen, so a send can be checked without opening Takes. Tap it to open Takes.
+struct SendBanner: View {
+    @ObservedObject private var drive = Drive.shared
+    let open: () -> Void
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(drive.onCamera, id: \.self) { script in
+                Button {
+                    // a stopped send (sent or failed) has been seen: clear it
+                    if drive.progress[script] == nil, let s = drive.status[script], !s.hasPrefix("Getting ready"), !s.hasPrefix("Preparing") {
+                        drive.onCamera.removeAll { $0 == script }
+                    }
+                    open()
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(script.isEmpty ? "No script" : script).font(.caption.weight(.semibold)).lineLimit(1)
+                        SendStatus(script: script)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+        }
+        .padding(.horizontal)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in drive.showProgress() }
+    }
+}
+
 struct TakesSheet: View {
     @ObservedObject var takes: TakeStore
 

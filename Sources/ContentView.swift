@@ -123,6 +123,7 @@ struct ContentView: View {
               VStack(spacing: 10) {
                 if let e = cam.error { Text(e).font(.caption).foregroundStyle(.yellow).padding(.horizontal) }
                 if let n = note { Text(n).font(.caption.bold()).foregroundStyle(.white).padding(8).background(.black.opacity(0.6), in: Capsule()) }
+                if !cam.isRecording { SendBanner { sheet = .takes } }
                 if cam.isRecording {
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         HStack(spacing: 6) {
@@ -196,6 +197,9 @@ struct ContentView: View {
             speech.start()
         }
         .task { await scripts.refresh() }
+        .onChange(of: sheet) { old, new in
+            if new == .takes { cam.pause() } else if old == .takes { cam.resume(prefs.p) }
+        }
         .onChange(of: prefs.p.backCamera) {
             flipStart = Date()
             withAnimation(.easeIn(duration: 0.12)) { flipping = true }

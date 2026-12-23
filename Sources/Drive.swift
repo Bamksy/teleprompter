@@ -19,6 +19,8 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
     @Published var status: [String: String] = [:]
     /// script title -> 0...1 while its takes upload
     @Published var progress: [String: Double] = [:]
+    /// Scripts whose send shows on the camera screen: while sending, a few seconds after it's sent, or until an error is tapped
+    @Published var onCamera: [String] = []
 
     /// One send = one reel folder. Kept on disk so a relaunch in the background can finish it.
     private struct Batch: Codable { var script: String; var folder: String; var parent: String; var holding: String
@@ -119,6 +121,25 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
         showProgress()
     }
 
+    private var samples: [String: [(at: Date, bytes: Int)]] = [:]   // batch id -> last ~20 s of progress; guarded by lock
+
+    /// "about 3 min left" from the last ~20 s of upload speed, or nil until there's enough to go on.
+    private func timeLeft(_ id: String, sent: Int, total: Int) -> String? {
+        let now = Date()
+        let window: [(at: Date, bytes: Int)] = lock.withLock {
+            var w = (samples[id] ?? []).filter { now.timeIntervalSince($0.at) < 20 }
+            if let last = w.last, last.bytes > sent { w = [] }   // iOS restarted an upload: measure again
+            w.append((at: now, bytes: sent))
+            samples[id] = w
+            return w
+        }
+        guard let first = window.first, now.timeIntervalSince(first.at) >= 3, sent > first.bytes else { return nil }
+        let secs = Double(total - sent) / (Double(sent - first.bytes) / now.timeIntervalSince(first.at))
+        if secs < 60 { return "under a minute left" }
+        let mins = Int((secs / 60).rounded(.up))
+        return mins < 60 ? "about \(mins) min left" : "about \(mins / 60) h \(mins % 60) min left"
+    }
+
     /// Percent of every running send: bytes of its finished takes + what its running uploads have sent so far.
     /// Asks iOS for the numbers instead of counting, so it's right again after the app was closed.
     func showProgress() {
@@ -127,8 +148,10 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                 guard let total = b.total, total > 0 else { continue }
                 let moving = tasks.filter { $0.state != .completed && ($0.taskDescription ?? "").hasPrefix(id) }
                     .reduce(0) { $0 + Int($1.countOfBytesSent) }
-                let k = min(0.99, Double((b.sent ?? 0) + moving) / Double(total))   // 100% is "Sent to editor"
-                show(b.script, "Sending \(Int(k * 100))% · \(b.takeIDs.count - b.left) of \(b.takeIDs.count) takes up", k)
+                let sent = (b.sent ?? 0) + moving
+                let k = min(0.99, Double(sent) / Double(total))   // 100% is "Sent to editor"
+                let left = timeLeft(id, sent: sent, total: total).map { " · " + $0 } ?? ""
+                show(b.script, "Sending \(Int(k * 100))%\(left) · \(b.takeIDs.count - b.left) of \(b.takeIDs.count) takes up", k)
             }
         }
     }
@@ -144,7 +167,7 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
             guard var b = batches[parts[0]] else { return }
             b.left -= 1; if !ok { b.failed = true }
             b.sent = (b.sent ?? 0) + Int(task.countOfBytesSent)
-            if b.left == 0 { batches[parts[0]] = nil; done = b } else { batches[parts[0]] = b }
+            if b.left == 0 { batches[parts[0]] = nil; samples[parts[0]] = nil; done = b } else { batches[parts[0]] = b }
             if !ok { show(b.script, "A take failed to send. Try again.") }
         }
         if ok { showProgress() }
@@ -160,7 +183,7 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                 r.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 r.httpBody = Data("{}".utf8)
                 _ = try await check(r)
-                show(b.script, "Sent to editor ✓")
+                show(b.script, sentText)
                 await MainActor.run {
                     guard let st = store else { return }
                     for i in st.takes.indices where b.takeIDs.contains(st.takes[i].id) { st.takes[i].uploaded = true }
@@ -273,8 +296,17 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
         }
     }
 
+    private let sentText = "Sent to editor ✓"
+
     private func show(_ script: String, _ text: String, _ done: Double? = nil) {
-        DispatchQueue.main.async { self.status[script] = text; self.progress[script] = done }
+        DispatchQueue.main.async {
+            self.status[script] = text; self.progress[script] = done
+            if !self.onCamera.contains(script) { self.onCamera.append(script) }
+            guard text == self.sentText else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                if self.status[script] == self.sentText { self.onCamera.removeAll { $0 == script } }
+            }
+        }
     }
 }
 

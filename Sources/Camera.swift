@@ -82,6 +82,19 @@ final class Camera: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         }
     }
 
+    /// Camera and mic off while the Takes screen covers them (they drained the battery during long sends).
+    func pause() { queue.async { if !self.recording { self.session.stopRunning() } } }
+
+    /// Back on, reconnecting the camera the same way start() does so it comes back upright.
+    func resume(_ p: Prefs) {
+        queue.async {
+            guard !self.session.isRunning else { return }
+            self.session.startRunning()
+            self.device = nil
+            self.applyNow(p)
+        }
+    }
+
     private func report(_ msg: String) { DispatchQueue.main.async { self.error = msg } }
 
     private static func formats(of dev: AVCaptureDevice) -> [CamFormat] {
