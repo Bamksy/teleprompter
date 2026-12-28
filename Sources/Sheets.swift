@@ -268,26 +268,38 @@ struct ScriptsSheet: View {
         }
     }
 
+    /// The short answers to what people ask on calls: their names are in quotation marks, and they sit in one folder (Banks 2026-12-28).
+    private var questions: [Script] { sorted.filter { $0.title.hasPrefix("“") } }
+
+    private func row(_ s: Script) -> some View {
+        NavigationLink(value: s.id) {
+            HStack(spacing: 12) {
+                Image(systemName: p.scriptID == s.id ? "folder.fill" : "folder")
+                    .foregroundStyle(p.scriptID == s.id ? .yellow : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s.title).font(.body.weight(.semibold))
+                    let hooks = s.sections.filter { $0.name.hasPrefix("Hook") }.count
+                    Text(([s.date?.formatted(date: .abbreviated, time: .omitted),
+                          hooks > 0 ? "Body + \(hooks) hook\(hooks == 1 ? "" : "s")" : nil,
+                          s.remote ? nil : "pasted"] as [String?]).compactMap { $0 }.joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 if !store.status.isEmpty { Text(store.status).font(.caption).foregroundStyle(.secondary) }
-                ForEach(sorted) { s in
-                    NavigationLink(value: s.id) {
-                        HStack(spacing: 12) {
-                            Image(systemName: p.scriptID == s.id ? "folder.fill" : "folder")
-                                .foregroundStyle(p.scriptID == s.id ? .yellow : .secondary)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(s.title).font(.body.weight(.semibold))
-                                let hooks = s.sections.filter { $0.name.hasPrefix("Hook") }.count
-                                Text(([s.date?.formatted(date: .abbreviated, time: .omitted),
-                                      hooks > 0 ? "Body + \(hooks) hook\(hooks == 1 ? "" : "s")" : nil,
-                                      s.remote ? nil : "pasted"] as [String?]).compactMap { $0 }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                if !questions.isEmpty {
+                    DisclosureGroup {
+                        ForEach(questions) { row($0) }
+                    } label: {
+                        Label("Common questions (\(questions.count))", systemImage: "folder").font(.body.weight(.semibold))
                     }
                 }
+                ForEach(sorted.filter { !$0.title.hasPrefix("“") }) { row($0) }
             }
             .refreshable { await store.refresh() }
             .navigationTitle("Scripts").navigationBarTitleDisplayMode(.inline)
