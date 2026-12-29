@@ -15,7 +15,7 @@ workflows:
       events: [push]
       branch_patterns:
         - pattern: main
-      cancel_previous_builds: false   # true let a script push kill the app build before it (2026-12-28: the update never reached his phone)
+      cancel_previous_builds: true   # a newer push replaces a build still running
     when:
       changeset:              # script pushes don't trigger app builds
         includes: ['.']
