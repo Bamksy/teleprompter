@@ -21,6 +21,8 @@ workflows:
         includes: ['.']
         excludes: ['scripts/**', '**/*.md']
     scripts:
+      - name: Check voice follow
+        script: swiftc -o /tmp/follow Sources/Follow.swift Tests/follow/main.swift && /tmp/follow Tests/follow/takes.json
       - name: Generate Xcode project
         script: brew install xcodegen && xcodegen generate
       - name: Code signing

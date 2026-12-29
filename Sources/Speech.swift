@@ -30,15 +30,7 @@ final class Speech: ObservableObject {
             DispatchQueue.main.async {
                 guard s == .authorized else { self.status = "Speech permission is off (Settings → Prompter)."; return }
                 if #available(iOS 26, *) {
-                    self.status = "getting Apple's speech model…"
-                    Task { @MainActor in
-                        if let live = await Live26.make(onText: { [weak self] t in self?.text = t }) {
-                            self.lock.lock(); self.modern = live; self.lock.unlock()
-                            self.status = "listening (iOS 26 recognizer)"
-                        } else {
-                            self.startOld()   // model unavailable: fall back
-                        }
-                    }
+                    self.startLive()
                 } else {
                     self.startOld()
                 }
@@ -46,8 +38,27 @@ final class Speech: ObservableObject {
         }
     }
 
+    /// Main thread. The recognizer can end on its own (app in the background, a phone call): start a new one
+    /// after the words so far. If it ends right away or can't start, use the old recognizer.
+    @available(iOS 26, *)
+    private func startLive() {
+        status = "getting Apple's speech model…"
+        let base = text.isEmpty ? "" : text + " ", began = Date()
+        Task { @MainActor in
+            let live = await Live26.make(onText: { [weak self] t in self?.text = base + t }, onEnd: { [weak self] in
+                guard let self else { return }
+                if Date().timeIntervalSince(began) < 5 { self.startOld() } else { self.startLive() }
+            })
+            guard let live else { self.startOld(); return }
+            self.lock.lock(); self.modern = live; self.lock.unlock()
+            self.status = "listening (iOS 26 recognizer)"
+        }
+    }
+
     // main thread
     private func startOld() {
+        lock.lock(); modern = nil; lock.unlock()
+        committed = text.isEmpty ? "" : text + " "
         running = true
         begin()
         startWatchdog()
@@ -123,9 +134,10 @@ final class Live26 {
         self.input = input; outFormat = format; self.analyzer = analyzer
     }
 
-    @MainActor static func make(onText: @escaping (String) -> Void) async -> Live26? {
+    @MainActor static func make(onText: @escaping (String) -> Void, onEnd: @escaping () -> Void) async -> Live26? {
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else { return nil }
-        let tr = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+        // fastResults: words come out as he says them; without it Apple holds them back to polish the text first
+        let tr = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
         do {
             if let req = try await AssetInventory.assetInstallationRequest(supporting: [tr]) { try await req.downloadAndInstall() }
         } catch { return nil }
@@ -144,6 +156,7 @@ final class Live26 {
                     await MainActor.run { onText(shown) }
                 }
             } catch {}
+            await MainActor.run { onEnd() }
         }
         return live
     }
