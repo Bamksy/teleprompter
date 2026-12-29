@@ -189,6 +189,11 @@ struct TakeFolder: View {
                     }
                     Spacer()
                     if t.uploaded { Text("sent").font(.caption).foregroundStyle(.secondary) }
+                    if !selecting {
+                        Button { toDelete = [t] } label: { Image(systemName: "trash").foregroundStyle(.red) }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Delete this take")
+                    }
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { if selecting { picked.formSymmetricDifference([t.id]) } }
@@ -220,11 +225,18 @@ struct TakeFolder: View {
                             }
                             .buttonStyle(.bordered).tint(.red).controlSize(.large)
                         }
-                        Button { askSend = true } label: {
-                            Label(picked.isEmpty ? "Send to editor" : "Send \(picked.count) to editor", systemImage: "paperplane.fill")
-                                .frame(maxWidth: .infinity)
+                        if drive.isSending(script) {
+                            Button { drive.cancel(script) } label: {
+                                Label("Cancel sending", systemImage: "xmark").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered).tint(.red).controlSize(.large)
+                        } else {
+                            Button { askSend = true } label: {
+                                Label(picked.isEmpty ? "Send to editor" : "Send \(picked.count) to editor", systemImage: "paperplane.fill")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
                         }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
                     }
                 }
                 .padding(.horizontal).padding(.vertical, 10)

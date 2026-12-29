@@ -46,7 +46,10 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
         guard !takes.isEmpty else { return }
         show(script, "Getting ready…")
         self.store = store   // marked "sent" when the batch finishes
-        Task {
+        let id = UUID().uuidString
+        let work = Task {
+            var made: String?   // the Drive folder, once it exists
+            defer { DispatchQueue.main.async { self.starting[id] = nil } }
             do {
                 let token = try await accessToken()
                 guard await PHPhotoLibrary.requestAuthorization(for: .readWrite) != .denied else {
@@ -57,11 +60,13 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                 let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HHmm"; f.locale = Locale(identifier: "en_US_POSIX")
                 let stamp = f.string(from: Date())   // no slashes: the folder lands on Windows
                 let reel = try await folder("\(script.isEmpty ? "take" : script) \(stamp)", in: holding, token, create: true)
+                made = reel
 
                 // oldest first; a part filmed twice gets "take 2"
                 var seen: [String: Int] = [:]
                 var files: [(URL, String, UUID)] = []
                 for t in takes.sorted(by: { $0.date < $1.date }) {
+                    try Task.checkCancellation()
                     show(script, "Preparing \(files.count + 1) of \(takes.count)…")
                     let part = t.section.isEmpty ? "Take" : t.section
                     seen[part, default: 0] += 1
@@ -69,7 +74,7 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                     files.append((try await export(t.assetID), name, t.id))
                 }
 
-                let id = UUID().uuidString
+                try Task.checkCancellation()
                 lock.withLock { batches[id] = Batch(script: script, folder: reel, parent: root, holding: holding,
                                                     takeIDs: files.map(\.2), left: files.count,
                                                     total: files.reduce(0) { $0 + ((try? $1.0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }) }
@@ -84,6 +89,7 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                     guard let loc = (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Location"), let u = URL(string: loc) else {
                         throw Fail("Google Drive refused the upload.")
                     }
+                    try Task.checkCancellation()
                     var put = URLRequest(url: u)
                     put.httpMethod = "PUT"
                     put.setValue("video/quicktime", forHTTPHeaderField: "Content-Type")
@@ -93,11 +99,62 @@ final class Drive: NSObject, ObservableObject, URLSessionDataDelegate, ASWebAuth
                 }
                 showProgress()
             } catch {
-                show(script, (error as? Fail)?.text ?? "Couldn't send: \(error.localizedDescription)")
+                if Task.isCancelled {
+                    lock.withLock { batches[id] = nil }
+                    if let made { trash(made) }
+                    clear(script)
+                } else {
+                    show(script, (error as? Fail)?.text ?? "Couldn't send: \(error.localizedDescription)")
+                }
             }
         }
+        starting[id] = (script, work)
     }
     private weak var store: TakeStore?
+
+    // MARK: - Cancel
+
+    private var starting: [String: (script: String, work: Task<Void, Never>)] = [:]   // sends still getting ready; main thread only
+
+    func isSending(_ script: String) -> Bool {
+        let s = status[script] ?? ""
+        return progress[script] != nil || s.hasPrefix("Getting ready") || s.hasPrefix("Preparing")
+    }
+
+    /// Stops this script's send. The PC never sees it (the folder is still in .uploading) and the takes stay on the phone.
+    func cancel(_ script: String) {
+        starting.values.filter { $0.script == script }.forEach { $0.work.cancel() }
+        let gone: [String: Batch] = lock.withLock {
+            let g = batches.filter { $0.value.script == script }
+            batches = batches.filter { $0.value.script != script }
+            return g
+        }
+        guard !gone.isEmpty else { return }
+        session.getAllTasks { [self] tasks in
+            for t in tasks where gone.keys.contains(where: { (t.taskDescription ?? "").hasPrefix($0) }) { t.cancel() }
+            gone.values.forEach { trash($0.folder) }
+            clear(script)
+        }
+    }
+
+    private func clear(_ script: String) {
+        DispatchQueue.main.async {
+            self.status[script] = nil; self.progress[script] = nil
+            self.onCamera.removeAll { $0 == script }
+        }
+    }
+
+    /// Half-sent folder into Drive's trash. If this fails it just stays in .uploading, which the PC ignores.
+    private func trash(_ folder: String) {
+        Task {
+            var r = URLRequest(url: URL(string: "https://www.googleapis.com/drive/v3/files/\(folder)")!)
+            r.httpMethod = "PATCH"
+            r.setValue("Bearer \(try await accessToken())", forHTTPHeaderField: "Authorization")
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = Data(#"{"trashed": true}"#.utf8)
+            try await check(r)
+        }
+    }
 
     /// Copies a take out of Photos into a temp file to upload.
     private func export(_ assetID: String) async throws -> URL {
