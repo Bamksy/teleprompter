@@ -150,23 +150,27 @@ nonisolated(unsafe) private var sectionCache: [String: [ScriptSection]] = [:]   
 struct ScriptSection: Hashable {
     let name: String
     let text: String
+    var hook = false
 }
 
 /// "BODY" header -> one Body section; every line under "HOOKS" -> its own Hook section. No headers -> one section.
+/// A "## Name" line right above a hook names it ("I always fall off" instead of "Hook 1").
 func parseSections(_ text: String) -> [ScriptSection] {
-    var body: [String] = [], hooks: [String] = []
+    var body: [String] = [], hooks: [(name: String?, text: String)] = []
+    var name: String?
     var inHooks = false, sawHeader = false
     for raw in text.components(separatedBy: .newlines) {
         let t = raw.trimmingCharacters(in: .whitespaces)
+        if inHooks && t.hasPrefix("## ") { name = String(t.dropFirst(3)); continue }
         if t.isEmpty || t.hasPrefix("#") { continue }
         let head = t.split(separator: " ").first.map(String.init) ?? ""
         if head == "BODY" { inHooks = false; sawHeader = true; continue }
         if head == "HOOKS" { inHooks = true; sawHeader = true; continue }
-        if inHooks { hooks.append(t) } else { body.append(t) }
+        if inHooks { hooks.append((name, t)); name = nil } else { body.append(t) }
     }
     var out: [ScriptSection] = []
     if !body.isEmpty { out.append(.init(name: sawHeader ? "Body" : "Script", text: body.joined(separator: "\n"))) }
-    for (i, h) in hooks.enumerated() { out.append(.init(name: "Hook \(i + 1)", text: h)) }
+    for (i, h) in hooks.enumerated() { out.append(.init(name: h.name ?? "Hook \(i + 1)", text: h.text, hook: true)) }
     return out
 }
 
@@ -201,7 +205,7 @@ final class ScriptStore: ObservableObject {
                 remote.append(Script(id: "gh:" + it.name, title: Script.title(it.name),
                                      text: String(decoding: t, as: UTF8.self), remote: true, sha: it.sha))
             }
-            scripts = remote + scripts.filter { !$0.remote }
+            scripts = remote.filter { !deleted.contains($0.sha ?? $0.id) } + scripts.filter { !$0.remote }
             save()
             status = ""
         } catch {
@@ -228,16 +232,26 @@ final class ScriptStore: ObservableObject {
         var parts = s.sections
         guard parts.indices.contains(index) else { return }
         let new = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        parts[index] = ScriptSection(name: parts[index].name,
-                                     text: parts[index].name.hasPrefix("Hook") ? new.replacingOccurrences(of: "\n", with: " ") : new)  // a hook is one line
-        let hooks = parts.filter { $0.name.hasPrefix("Hook") }.map(\.text)
-        let body = parts.first { !$0.name.hasPrefix("Hook") }?.text ?? ""
+        let old = parts[index]
+        parts[index] = ScriptSection(name: old.name, text: old.hook ? new.replacingOccurrences(of: "\n", with: " ") : new, hook: old.hook)  // a hook is one line
+        let hooks = parts.filter(\.hook).map { $0.name.hasPrefix("Hook ") ? $0.text : "## \($0.name)\n\($0.text)" }
+        let body = parts.first { !$0.hook }?.text ?? ""
         let full = hooks.isEmpty && parts.first?.name == "Script" ? body
             : "BODY\n" + body + (hooks.isEmpty ? "" : "\n\nHOOKS\n" + hooks.joined(separator: "\n"))
         update(id, title: s.title, text: full)
     }
 
-    func delete(_ id: String) { scripts.removeAll { $0.id == id }; save() }
+    /// Scripts deleted in the app, by GitHub version: they stay away on refresh, and come back only if the script is changed there.
+    private var deleted: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "deletedScripts") ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: "deletedScripts") }
+    }
+
+    func delete(_ ids: Set<String>) {
+        deleted.formUnion(scripts.filter { ids.contains($0.id) && $0.remote }.map { $0.sha ?? $0.id })
+        scripts.removeAll { ids.contains($0.id) }
+        save()
+    }
 }
 
 // MARK: - Words + voice follow

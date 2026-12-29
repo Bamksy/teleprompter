@@ -256,6 +256,9 @@ struct ScriptsSheet: View {
     @ObservedObject var store: ScriptStore
     @Binding var p: Prefs
     @State private var pasting = false
+    @State private var selecting = false
+    @State private var picked: Set<String> = []
+    @State private var confirming = false
     @AppStorage("scriptSort") private var sort = "Newest"
 
     private var sorted: [Script] {
@@ -268,8 +271,21 @@ struct ScriptsSheet: View {
         }
     }
 
-    /// The short answers to what people ask on calls: their names are in quotation marks, and they sit in one folder (Banks 2026-12-28).
-    private var questions: [Script] { sorted.filter { $0.title.hasPrefix("“") } }
+    private func pickRow(_ s: Script) -> some View {
+        let on = picked.contains(s.id)
+        return Button {
+            if on { picked.remove(s.id) } else { picked.insert(s.id) }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? .yellow : .secondary)
+                Text(s.title).font(.body.weight(.semibold))
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .tint(.primary)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
 
     private func row(_ s: Script) -> some View {
         NavigationLink(value: s.id) {
@@ -278,9 +294,11 @@ struct ScriptsSheet: View {
                     .foregroundStyle(p.scriptID == s.id ? .yellow : .secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.title).font(.body.weight(.semibold))
-                    let hooks = s.sections.filter { $0.name.hasPrefix("Hook") }.count
+                    let hooks = s.sections.filter(\.hook).count
+                    let hasBody = s.sections.contains { !$0.hook }
+                    let parts: String? = hooks == 0 ? nil : hasBody ? "Body + \(hooks) hook\(hooks == 1 ? "" : "s")" : "\(hooks) parts"
                     Text(([s.date?.formatted(date: .abbreviated, time: .omitted),
-                          hooks > 0 ? "Body + \(hooks) hook\(hooks == 1 ? "" : "s")" : nil,
+                          parts,
                           s.remote ? nil : "pasted"] as [String?]).compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -292,14 +310,9 @@ struct ScriptsSheet: View {
         NavigationStack {
             List {
                 if !store.status.isEmpty { Text(store.status).font(.caption).foregroundStyle(.secondary) }
-                if !questions.isEmpty {
-                    DisclosureGroup {
-                        ForEach(questions) { row($0) }
-                    } label: {
-                        Label("Common questions (\(questions.count))", systemImage: "folder").font(.body.weight(.semibold))
-                    }
+                ForEach(sorted) { s in
+                    if selecting { pickRow(s) } else { row(s) }
                 }
-                ForEach(sorted.filter { !$0.title.hasPrefix("“") }) { row($0) }
             }
             .refreshable { await store.refresh() }
             .navigationTitle("Scripts").navigationBarTitleDisplayMode(.inline)
@@ -315,7 +328,19 @@ struct ScriptsSheet: View {
                     } label: { Image(systemName: "arrow.up.arrow.down") }
                     .accessibilityLabel("Sort scripts")
                 }
-                ToolbarItem(placement: .topBarTrailing) { Button("Paste new") { pasting = true } }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if selecting {
+                        Button("Delete (\(picked.count))", role: .destructive) { confirming = true }.disabled(picked.isEmpty)
+                        Button("Done") { selecting = false; picked = [] }
+                    } else {
+                        Button("Select") { selecting = true }
+                        Button("Paste new") { pasting = true }
+                    }
+                }
+            }
+            .alert("Delete \(picked.count) script\(picked.count == 1 ? "" : "s")?", isPresented: $confirming) {
+                Button("Delete", role: .destructive) { store.delete(picked); selecting = false; picked = [] }
+                Button("Cancel", role: .cancel) { }
             }
             .sheet(isPresented: $pasting) { PasteSheet { title, text in store.add(title: title, text: text) } }
         }
@@ -359,7 +384,7 @@ struct ScriptParts: View {
                 }
                 Section {
                     Button("Edit whole script") { editing = s }
-                    if !s.remote { Button("Delete this script", role: .destructive) { store.delete(s.id); dismiss() } }
+                    Button("Delete this script", role: .destructive) { store.delete([s.id]); dismiss() }
                 }
             }
             .navigationTitle(s.title).navigationBarTitleDisplayMode(.inline)
