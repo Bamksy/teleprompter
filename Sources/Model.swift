@@ -153,15 +153,7 @@ struct ScriptSection: Hashable {
 }
 
 /// "BODY" header -> one Body section; every line under "HOOKS" -> its own Hook section. No headers -> one section.
-/// "## Name" lines -> one section per name, filmed one after the other (the common questions, Banks 2026-12-29).
 func parseSections(_ text: String) -> [ScriptSection] {
-    if text.hasPrefix("## ") {
-        return ("\n" + text).components(separatedBy: "\n## ").dropFirst().compactMap { part in
-            let lines = part.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
-            let body = lines.dropFirst().filter { !$0.isEmpty }.joined(separator: "\n")
-            return body.isEmpty ? nil : ScriptSection(name: lines[0], text: body)
-        }
-    }
     var body: [String] = [], hooks: [String] = []
     var inHooks = false, sawHeader = false
     for raw in text.components(separatedBy: .newlines) {
@@ -238,10 +230,6 @@ final class ScriptStore: ObservableObject {
         let new = text.trimmingCharacters(in: .whitespacesAndNewlines)
         parts[index] = ScriptSection(name: parts[index].name,
                                      text: parts[index].name.hasPrefix("Hook") ? new.replacingOccurrences(of: "\n", with: " ") : new)  // a hook is one line
-        if s.text.hasPrefix("## ") {
-            update(id, title: s.title, text: parts.map { "## \($0.name)\n\($0.text)" }.joined(separator: "\n\n"))
-            return
-        }
         let hooks = parts.filter { $0.name.hasPrefix("Hook") }.map(\.text)
         let body = parts.first { !$0.name.hasPrefix("Hook") }?.text ?? ""
         let full = hooks.isEmpty && parts.first?.name == "Script" ? body
