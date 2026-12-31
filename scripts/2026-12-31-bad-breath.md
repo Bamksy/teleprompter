@@ -3,25 +3,22 @@ You brush, you floss, you use mouthwash, and your breath still stinks.
 
 You chew some gum, and an hour later it's right back.
 
-So it might not even be your mouth. It could be your stomach.
+So it might not be your teeth at all. It could be your ACID.
 
-There's a bacteria called H. PYLORI that lives in your stomach lining, and most people who have it don't know. It can make SULFUR gases, and that's the rotten egg smell, okay? So you burp a little, it comes up, and that's what people are smelling. Your toothbrush doesn't reach down there.
+When you have REFLUX, the acid bubbles up out of your stomach, and it doesn't come up by itself. It brings up food that's been sitting in there. That goes up your throat and it sits on the back of your tongue, and that's the smell, okay? So you can brush ten times a day, and it just comes right back up.
 
-And they've looked at this. People with bad breath are more likely to have H. pylori. And when they got rid of it, the bad breath got better for a lot of them.
+And a ton of people have this and don't know it, because it doesn't always burn. You get a sour taste, you burp a lot, you're clearing your throat all day, you wake up and your mouth tastes terrible.
 
-So how do you know if it's your stomach? You burp all day. You get full after a few bites. You get that sour taste, and you're bloated up high, right under your ribs.
+And they've looked at this. People with reflux are way more likely to have bad breath.
 
-Now, most bad breath does start on your tongue. So do that first. Get a tongue scraper, it's like five bucks, and scrape it every morning for two weeks.
+So what's making the acid come up? For a lot of people it's their gut. When food FERMENTS in there, the valve on top of your stomach opens up more often. And every time it opens, acid can come up.
 
-If it still stinks after that and you've got those signs, ask your doctor for an H. pylori test. It's a breath test or a stool test, and it's treatable.
+So a mint is not going to fix that. You've got to figure out what's causing the acid and get rid of it. Don't lie down right after you eat. Don't stuff yourself at dinner. And pull back on the foods that ferment the most. Those are called FODMAPS, so onion, garlic, wheat, beans.
 
-If you're bloated on top of it, comment the word FODMAP and I'll send you my free guide.
+DM me the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip.
 
-And if you've got a friend like this, just send it to him. You don't even have to say anything.
+And if it burns all the time or food gets stuck when you swallow, get that checked. If you're on something for it, stay on it.
 
-So check your stomach if
+And if you've got a friend like this, just send it to him. You don't have to say anything.
 
-HOOKS
-Your bad breath is coming from your stomach.
-Your breath stinks and it's not your teeth.
-If your breath smells like rotten eggs, check your stomach.
+So look at your stomach if
