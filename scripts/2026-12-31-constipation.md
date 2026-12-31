@@ -1,23 +1,22 @@
 BODY
-If you're not pooping every day, there might be a gas in your gut slowing it down.
+If you're not pooping every day, your metabolism might be slowing down.
 
-You eat fine, you drink your water, you even get your fiber in, and you're still sitting there negotiating with it.
+You're eating your fiber, you're drinking a ton of water, and nothing's moving. And then you're also cold all the time, you're tired, and you're gaining weight on the same food.
 
-The gas is METHANE. Yeah, the same one cows make. And it's not even bacteria making it. It's these super old microbes called ARCHAEA, and some people just have way more of them.
+That's your THYROID, okay? It pretty much sets the speed of your whole body. How fast you burn food, how warm you are, and how fast your gut moves. So when that slows down, your gut slows down with it.
 
-So your bacteria ferment your food and they make hydrogen. The archaea eat that hydrogen and turn it into methane, okay? And methane slows your gut down. So everything just sits there, your body keeps pulling the water out of it, and it gets harder and harder to pass.
+And people talk about the thyroid all the time. What they never talk about is what your gut does to it.
 
-Now what does everybody tell you to do? Eat more fiber. But a lot of fiber ferments, so that's more hydrogen, and that's literally what they eat. So for some of you, the fiber is making it worse.
+So your thyroid mostly makes T4, and T4 doesn't do much by itself. Your body has to turn it into T3, and that's the active one. But when you're inflamed, your immune cells release IL-6, and IL-6 blocks that. So now you make less T3, and more of it gets turned into REVERSE T3, which basically does nothing.
 
-There's a test for this. You ask your doctor for the hydrogen and methane BREATH TEST, and you just breathe into a tube.
+So you can be making a ton of thyroid hormone, and your body still isn't getting the one it can use.
 
-And while you wait, I'd pull back on onion, garlic, wheat, and those protein bars with chicory root in them. Walk ten minutes after you eat. Leave a few hours between your meals. And look into MAGNESIUM, because it pulls water back in there.
+And where does a lot of that inflammation come from? Your gut.
 
-If you want the foods I'd look at first, comment the word FODMAP and I'll send you my free guide.
+And it goes both ways. Your gut gets inflamed, so your T3 drops. Your T3 drops, so your gut slows down. Now the food sits there even longer, the bacteria FERMENT it, and you get more inflamed. So it just keeps going in a circle.
+
+So get your thyroid checked, and don't stop at TSH. Ask for FREE T3, FREE T4 and REVERSE T3. And if you're on thyroid medication, stay on it.
+
+Then go after the gut, and start with the foods that ferment the most. Those are called FODMAPS. DM me the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip.
 
 So the next time somebody tells you to just eat more fiber, tell them,
-
-HOOKS
-You're constipated because of a gas.
-Stop eating more fiber if you can't poop.
-Fiber could be the reason you can't poop.
