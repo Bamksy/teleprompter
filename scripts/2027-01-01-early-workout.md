@@ -21,7 +21,9 @@ What I wouldn't do is a low carb dinner and then only caffeine. You feel ready, 
 
 Do this for a week and watch your main lift. If it's getting stronger, it's working.
 
-If you're tired of guessing, DM me the word COACH and we'll go through your food and training together. Until then, bring a pillow.
+And when you work with me, I'm going to do everything for you. Everything. What you eat the night before, what you lift in the morning, your sleep, all of it. And I'm not letting you fall off.
+
+DM me the word COACH. Until then, bring a pillow.
 
 So like I told you,
 
