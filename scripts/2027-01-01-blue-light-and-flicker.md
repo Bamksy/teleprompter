@@ -1,7 +1,7 @@
 BODY
 You're exhausted all day, and then it's 1 a.m. and you're wide awake watching some guy pressure wash his driveway.
 
-So you turn the brightness down and you put the red filter on. And now you're just laying there glowing red like a rotisserie chicken, and you're still wide awake.
+So you turn the brightness down, you put the red filter on, and you think you've hacked the system. When in reality, it's 2 a.m. now and you're still watching the same guy. He's just red.
 
 So first of all, why is blue light a problem? You have cells in the back of your eye that look for it. They send that signal to your SUPRACHIASMATIC NUCLEUS, which is the clock in your brain. And the clock says, hey, it's daytime, so hold off on the MELATONIN. And melatonin is what tells your body it's night.
 
