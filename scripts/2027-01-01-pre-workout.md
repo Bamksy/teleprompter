@@ -1,25 +1,25 @@
 BODY
-You drink it, 20 minutes later your stomach is bubbling, and by your second exercise you look pregnant in the mirror.
+Do you absolutely rip the toilet to shreds at the end of the day?
 
-And most people think that's just the caffeine. And it's part of it, because caffeine makes your colon start moving.
+It's likely because your bubble guts are being caused by fluid seeping into your intestines every time you eat these artificial sweeteners. And they taste so good. I mean, it's like crack and cocaine, you're addicted to it. And that's the point.
 
-But look at the other ingredients. SUCRALOSE. ACESULFAME POTASSIUM. ERYTHRITOL. XYLITOL. Those are the sweeteners. Some of them barely get absorbed, so they pull water into your gut, and your bacteria get to whatever is left. So now you have water and gas in there, okay?
+So you have your pre-workout, then a zero sugar energy drink, then a protein bar. And by your second set of squats, you're clenching and you're just eating your shorts.
 
-And they gave healthy young people sucralose every day for ten weeks, and their gut bacteria changed.
+So what's actually happening? Well, most people never read a label. That's fine. I get it. Some people are blind.
 
-And then think about when you're drinking it. Right before you train. When you lift, your body sends blood to your muscles and away from your gut. So your gut is already working with less blood, and you just dumped all of that in there on an empty stomach.
+But turn it around. SUCRALOSE. ACESULFAME POTASSIUM. ERYTHRITOL. XYLITOL. Some of those barely get absorbed. So they sit in your gut and they pull water in OSMOTICALLY, which just means the water follows them in. The bacteria eat whatever is left, and that makes gas.
 
-And for a ton of people it's that, then a zero sugar energy drink, then a protein bar after. So it's three times a day.
+Caffeine makes your colon start moving on top of that. And when you lift, your blood goes to your muscles and away from your gut. So your gut is trying to deal with all of that with way less blood, okay?
 
-So try this for two weeks. Drop the pre-workout. Have a black coffee with a pinch of salt, and eat some white rice and a little bit of meat about 90 minutes before you train. That's plenty.
+And people live like this for years and think it's normal. If you're scared of your farts turning into liquid diarrhea, that's not normal.
 
-If your stomach goes flat, you know what it was.
+So for two weeks, cut everything out. Your pre-workout, your energy drinks, bars, gum. Have some white rice or potatoes with a little bit of meat about 90 minutes before you train. That's plenty of time. If your stomach calms down, then great. Now you know what it was.
 
-And if you're still bloated after that, it's probably in your food. DM me the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip.
+And if you're still bloated after that, it's probably your food. DM me the word FODMAP and I'll send you my free guide with what I eat and what I'd skip, because your toilet has been through enough.
 
-So before you take your next scoop,
+So before you grab another one, I have one question for you.
 
 HOOKS
-Your pre-workout could be why you're bloated at the gym.
-If your pre-workout makes you run to the bathroom, watch this.
-Turn your pre-workout around and read the label.
+Do you absolutely rip the toilet to shreds at the end of the day?
+Does your pre-workout have you running to the bathroom between sets?
+Are you scared of your own farts at the gym?
