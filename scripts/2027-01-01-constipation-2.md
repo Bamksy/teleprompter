@@ -11,15 +11,17 @@ And put your feet up on a stool, okay? Knees above your hips, like a squat, and 
 
 Then walk after every meal, because walking gets your colon moving too. The meal already got it going, and you're adding to that.
 
-Two green kiwis a day. In people who were constipated, that got them going about one and a half more times a week. And I'd take ginger extract, whatever the bottle says, because that's what I like for getting things moving.
+Two green kiwis a day. In people who were constipated, that got them going about one and a half more times a week. And I'd take GINGER EXTRACT, because that's what I like for getting things moving.
 
 Now, can you snack? I wouldn't. Between meals you have the MIGRATING MOTOR COMPLEX, the MMC, which is basically a cleaning wave that sweeps everything down. Every snack shuts that off.
 
 So eat these foods. Eggs, meat, kiwis, cooked carrots, potatoes, oats. And avoid these for now. Bran cereal, raw salads, beans, onion and garlic.
 
-Give that a day or two. Still nothing? One dose of MAGNESIUM CITRATE, whatever the bottle says. It pulls water into your gut and softens everything up. Skip that one if you have kidney problems, and don't take it every day. Then once you're going again, you can bring in fiber, like PSYLLIUM, with a ton of water.
+Give that a day or two. Still nothing? MAGNESIUM CITRATE. It pulls water into your gut and softens everything up. Skip that one if you have kidney problems, and don't take it every day. Then once you're going again, you can bring in fiber, like PSYLLIUM, with a ton of water.
 
 But if you're throwing up, you're in real pain, or you can't even fart, go to the hospital.
+
+And when you work with me, I'm going to do everything for you. Everything. Your food, your gut, your training, your sleep. I build it, I answer you every day, and I'm not letting you fall off.
 
 DM me the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip. Shirt is optional.
 
