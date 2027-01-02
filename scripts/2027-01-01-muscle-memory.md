@@ -28,10 +28,6 @@ But your tendons don't work like that. They need way more time. That's why I'd d
 
 And the protein is what those nuclei build with. No protein, no muscle.
 
-I'm in this right now. I got really sick, and it was the lowest I've ever been. I hid it, and I stopped posting.
-
-And I've worked with a ton of people on this. I've helped them get lean and build muscle.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 DM me the word COACH.
