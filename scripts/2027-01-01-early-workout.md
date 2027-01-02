@@ -34,10 +34,6 @@ And I would never do a low carb dinner and then just black coffee. CAFFEINE bloc
 
 Try it for a week and watch your main lift.
 
-I got really lean, and then I got sick, and I lost the body I was the proudest of. I'm not wasting a workout on a bad dinner.
-
-I help people with this all the time. Building muscle, getting lean, all of it.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 DM me the word COACH.
