@@ -1,24 +1,26 @@
 BODY
 
-Here's another video with a ton of free game, and this one is for your sleep.
+And I mean that literally. They put people on the same diet with the same calories, and the ones who only got five and a half hours lost less than half the fat. They lost more muscle too.
 
-All right, here's exactly what we're going to do.
+So here's exactly what we're going to do.
 
-The first thing is, you need to start getting ready for bed a few hours before you actually want to be asleep, okay? And the reason is that your MELATONIN starts coming up about two hours before you fall asleep. So if you're still under bright lights at that point, you're pushing it back.
+The first thing is light. In the morning, go outside and get the sunrise on your eyeballs, because that's what sets your CIRCADIAN RHYTHM. Then at night, dim every light in your house and turn everything red.
 
-The second thing is your light, and this is the biggest one. Blue light hits your RETINA, and the cells in there send a signal to your SUPRACHIASMATIC NUCLEUS, which is in your HYPOTHALAMUS. That's basically the clock in your brain, and it decides when your PINEAL GLAND releases melatonin. So if you're staring at a bright screen at 11 p.m., your brain thinks it's the middle of the day.
+And the reason is, blue light hits your RETINA, and your retina sends a signal to your SUPRACHIASMATIC NUCLEUS, which is in your HYPOTHALAMUS, and that stops your MELATONIN from coming out. Even your normal living room lights do this, okay?
 
-So turn everything red. Red bulbs, red mode on your phone, all of it. Those cells barely react to red light, so your melatonin can actually come up.
+And get off your phone, because it's constantly FLICKERING whether you see it or not, and your brain picks up on that. If you need a light, use a candle.
 
-And then the last hour, put the phone away completely, because a lot of screens also FLICKER hundreds of times a second, even on red mode. Film your screen in slow motion with somebody else's phone if you don't believe me. You're welcome.
+The second thing is what you put in your body. Your last meal is three to four hours before bed, and no caffeine for eight to ten hours before bed. Caffeine blocks your ADENOSINE receptors, and adenosine is what makes you sleepy in the first place.
 
-The third thing is a cold room, somewhere around 65 degrees. And the reason is that your CORE BODY TEMPERATURE has to drop for you to fall asleep. That's also why a hot shower an hour or two before bed works so well, because it brings all that blood to your skin, and then you dump the heat.
+The third thing is temperature. Keep your room cold, because your body temperature has to drop for you to fall asleep. And take a hot shower an hour or two before bed. I know that sounds backwards, but it brings all the blood to your skin, and then you dump the heat.
 
-Then have some carbs before bed. A banana does the trick. The insulin helps TRYPTOPHAN get into your brain, and your body turns that into SEROTONIN, and then into melatonin. Take some magnesium glycinate with it, because it's easy on your stomach.
+If you keep waking up in the middle of the night, have a kiwi with a bunch of honey before bed. That's FRUCTOSE, and it helps fill up your LIVER GLYCOGEN, so your blood sugar doesn't drop and your stress hormones don't wake you up.
 
-And the last thing is, go outside as soon as you wake up. That morning sun sets the same clock we just talked about, so your melatonin shows up on time that night. That's your circadian rhythm, okay?
+And this last one sounds weird, but about two hours before bed, I just stop talking. If I have to say something, I whisper. I'm not even sure why it helps that much, but it does. You're welcome.
 
-And if you're trying to lose fat, please do this, because when you don't sleep, your GHRELIN goes up, which is your hunger hormone. And then you're wondering why you want to eat everything in sight the next day.
+Now, why fat and inflamed? Because when you don't sleep, your GHRELIN goes up, which makes you hungry, and your LEPTIN goes down, which is what tells you you're full. Your muscle also stops listening to INSULIN as well as it should, and that can happen after one bad night.
+
+And then people who sleep bad walk around with more IL-6 and CRP in their blood, and those are inflammation markers. So you're hungry, you're inflamed, and you're wondering why your diet isn't working.
 
 When you work with me, I'm going to do everything for you. Everything.
 
@@ -28,6 +30,6 @@ And if you're watching this in bed right now,
 
 HOOKS
 
-Here's a ton of free game on how to fix your sleep.
+You need to fix your sleep, or you're going to end up fat and inflamed.
 
-If you want to fall asleep faster, do exactly this tonight.
+You're not losing fat because you're not sleeping.
