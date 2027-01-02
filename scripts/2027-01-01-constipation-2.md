@@ -36,10 +36,6 @@ Once you're going again, then you bring the fiber back. PSYLLIUM, with a ton of 
 
 And if you're throwing up, you're in real pain, or you can't even fart, go to the hospital.
 
-I've been there. My body started reacting to normal, healthy food, and it made me constipated. It was the lowest I've ever been.
-
-And I've helped a lot of people fix their gut.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 Comment the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip.
