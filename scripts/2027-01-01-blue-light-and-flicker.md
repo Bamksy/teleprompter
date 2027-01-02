@@ -1,39 +1,41 @@
 BODY
 
-You lose less fat, you lose more muscle, you binge more, you hold more water, and your hair can even start falling out.
+You will literally lose less fat and more muscle, you're going to binge more and hold more water weight, and your hair can thin and fall out.
 
-On the same diet with the same calories, the people who slept five and a half hours lost less than half the fat.
+And the reason is INFLAMMATION, okay? It's blocking INSULIN from actually pushing nutrients into the cell. But like, what do you actually do?
 
-So here's exactly what we're going to do.
+Okay, the first thing is light. In the morning, go outside and get the sunrise on your eyeballs. That sets your CIRCADIAN RHYTHM, so keep your bedtime consistent too. At night, dim every light in your house and turn everything red.
 
-The first thing is light. In the morning, go outside and get the sunrise on your eyeballs, because that sets your CIRCADIAN RHYTHM. Then at night, dim every light in your house and turn everything red.
+The reason is, blue light hits your RETINA, and your retina sends a signal to your SUPRACHIASMATIC NUCLEUS, which is inside your HYPOTHALAMUS, and it shuts down MELATONIN.
 
-And the reason is, blue light hits your RETINA, and your retina sends a signal to your SUPRACHIASMATIC NUCLEUS, which is in your HYPOTHALAMUS, and that shuts down your MELATONIN.
+And then your screen. Turn the brightness down and put it on red mode, you can set it to the action button on your iPhone. But it's still FLICKERING and your brain picks up on that, so put that thing away an hour before bed. If you need a light, use a candle.
 
-Then your screen. Turn the brightness down, put it on red mode, and an hour before bed, put it away, because even on red mode, your phone is constantly FLICKERING whether you see it or not, and your brain picks up on that. If you need a light, use a candle.
+The next thing is caffeine. None of it within 8 to 10 hours of bed. And even if you're going to cope and say, oh, I have fast clearance, shut up.
 
-The next thing is caffeine. None of it eight to ten hours before bed, because of ADENOSINE. What is that? It's not a hormone and it's not an enzyme, it's a molecule that builds up in your brain the entire time you're awake, because it's what's left over when your brain burns energy. The more of it you have, the sleepier you get. Caffeine just sits in its spot so you can't feel it, and once that wears off, all of it hits you. That's why you crash.
+It's because of ADENOSINE, which is a molecule that builds up in your brain the entire time you're awake. It's what's left over when your brain burns energy, and it's telling you to go to sleep. So caffeine just blindfolds your brain from seeing it, and when you take the blindfold off, you crash.
 
-Then food. Your last meal is three to four hours before bed. And if you wake up at 3 a.m. with your heart racing, look at your HISTAMINE, so no leftovers, aged cheese or wine with dinner. Everybody thinks histamine is just allergies, but your brain literally uses it to stay awake. That's why allergy pills knock you out.
+And then food. Your last meal is 3 to 4 hours before bed. And if you wake up at 3 a.m. and your heart's racing, look at HISTAMINE. No leftovers, no aged foods, no citrus, no wine, no chocolate, all these foods.
 
-If you're still hungry, have a kiwi or two with some honey.
+Everybody thinks histamine is just allergies, but it's literally a NEUROTRANSMITTER that keeps you awake. That's why allergy pills knock you out.
 
-Then temperature. Keep your room cold, because your body temperature has to drop for you to fall asleep. And take a hot shower an hour or two before bed. It brings the blood to your skin and you dump all that heat.
+And then temperature. Keep your room super cold, because your body temperature has to drop for you to fall asleep. Take a hot shower an hour or two before bed. It brings the blood to your skin, so you dump that heat out.
 
-And this one sounds weird, but about two hours before bed, I just stop talking. If I have to say something, I whisper. I'm not even sure why it helps that much, but it does. You're welcome.
+And before bed, don't talk as loud, whisper. Not really sure why this one helps, but it helps me a lot.
 
-Now, why does bad sleep do that? Your GHRELIN goes up, which is your hunger hormone, and your LEPTIN goes down, which is what tells you you're full. So of course you're going to binge.
+Now, why does this even matter? GHRELIN, a hunger hormone, goes up, and LEPTIN, which is like your energy signal, goes down. So your body thinks it's starving.
 
-Then your CORTISOL stays high at night, and that makes your kidneys hold on to SODIUM, and water follows sodium, so you look puffy. You've also got more IL-6 in your blood, which is inflammation, and all of that stress is terrible for your hair.
+And then your CORTISOL stays super high at night, which dampens your PREFRONTAL CORTEX, so your impulsive behavior isn't being held back, and you binge. That same stress makes your kidneys hold on to SODIUM, and water follows sodium, so you look super puffy.
 
-So now you have no excuse. And when you work with me, I'm literally going to cover you on all of that. All of that and more.
+You also get more inflammation in your blood, like INTERLEUKIN 6 and INTERLEUKIN 1 BETA, and that hits your fat loss and your hair.
 
-DM me the word COACH.
+So now you have no excuse. And when you work with me, you'll never have an excuse, because I cover all of it for you.
 
-And if you're watching this in bed right now,
+I just gave you 12,000 years of information in one video, and some of you will still save it and never use it, because you're waiting for the right time to make a decision. It should be right now.
+
+If you can't do it, DM me the word COACH, and I'll help you.
 
 HOOKS
 
-You need to fix your sleep, because it's destroying all of your progress.
+If you sleep less than normal, you're going to get fat and inflamed.
 
-If you don't fix your sleep, you're going to end up fat and inflamed.
+You need to fix your sleep, because it's destroying all of your progress.
