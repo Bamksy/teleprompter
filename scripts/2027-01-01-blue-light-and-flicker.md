@@ -1,36 +1,24 @@
 BODY
 
-It's 1 a.m. and you're wide awake watching some guy pressure wash his driveway. You put the red filter on. Now he's just red.
+Here's another video with a ton of free game, and this one is for your sleep.
 
-Red mode is not fixing your sleep. Your screen still FLICKERS.
+All right, here's exactly what we're going to do.
 
-Here's exactly what I would do tonight.
+The first thing is, you need to start getting ready for bed a few hours before you actually want to be asleep, okay? And the reason is that your MELATONIN starts coming up about two hours before you fall asleep. So if you're still under bright lights at that point, you're pushing it back.
 
-One hour before bed, turn off every screen.
+The second thing is your light, and this is the biggest one. Blue light hits your RETINA, and the cells in there send a signal to your SUPRACHIASMATIC NUCLEUS, which is in your HYPOTHALAMUS. That's basically the clock in your brain, and it decides when your PINEAL GLAND releases melatonin. So if you're staring at a bright screen at 11 p.m., your brain thinks it's the middle of the day.
 
-Turn off the overhead lights, and light a candle. Blow it out before you fall asleep.
+So turn everything red. Red bulbs, red mode on your phone, all of it. Those cells barely react to red light, so your melatonin can actually come up.
 
-In the morning, go outside and get some sun.
+And then the last hour, put the phone away completely, because a lot of screens also FLICKER hundreds of times a second, even on red mode. Film your screen in slow motion with somebody else's phone if you don't believe me. You're welcome.
 
-Do that for three nights, and see how fast you fall asleep.
+The third thing is a cold room, somewhere around 65 degrees. And the reason is that your CORE BODY TEMPERATURE has to drop for you to fall asleep. That's also why a hot shower an hour or two before bed works so well, because it brings all that blood to your skin, and then you dump the heat.
 
-Okay, now here's why.
+Then have some carbs before bed. A banana does the trick. The insulin helps TRYPTOPHAN get into your brain, and your body turns that into SEROTONIN, and then into melatonin. Take some magnesium glycinate with it, because it's easy on your stomach.
 
-You have cells in the back of your eye that look for blue light. They send that signal to your SUPRACHIASMATIC NUCLEUS, which is the clock in your brain. It thinks it's daytime, and it holds back your MELATONIN. That's what tells your body it's night. And the red filter helps with that part.
+And the last thing is, go outside as soon as you wake up. That morning sun sets the same clock we just talked about, so your melatonin shows up on time that night. That's your circadian rhythm, okay?
 
-But here's what people don't think about. A lot of screens flicker. They turn on and off hundreds of times a second, and some of them do it more when you turn the brightness down. Grab somebody else's phone and film your screen in slow motion. On a lot of phones you'll see the lines rolling through it.
-
-And just because you can't see it doesn't mean your eyes and your brain aren't dealing with it. In my opinion, that's a big part of why a screen never feels calming, even when it's red.
-
-Now think about a candle. It's dim, it's warm, there's almost no blue in it, and it moves slow. That's why I'd use one.
-
-And the morning sun sets that same clock. That's your circadian rhythm, okay? Your melatonin comes up on time at night.
-
-And when you sleep bad, your GHRELIN goes up. That's your hunger hormone, and you're going to want junk the whole next day.
-
-I used to go home, shut everyone out and play video games. I'd binge eat because food made me feel better for a little while. I was obese, and I was super insecure.
-
-Look at this guy. He's down about 65 pounds.
+And if you're trying to lose fat, please do this, because when you don't sleep, your GHRELIN goes up, which is your hunger hormone. And then you're wondering why you want to eat everything in sight the next day.
 
 When you work with me, I'm going to do everything for you. Everything.
 
@@ -40,6 +28,6 @@ And if you're watching this in bed right now,
 
 HOOKS
 
-Red mode on your phone is not saving your sleep.
+Here's a ton of free game on how to fix your sleep.
 
-Film your phone screen in slow motion and watch what it does.
+If you want to fall asleep faster, do exactly this tonight.
