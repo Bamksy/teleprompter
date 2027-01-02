@@ -28,10 +28,6 @@ That's why I'd eat the rice. You still get your carbs for the workout, and it ge
 
 And people live like this for years and think it's normal. If you're scared of your farts turning into liquid diarrhea, that's not normal.
 
-I've had really bad gut problems my entire life. Super bad bloating, gas, terrible, stinky farts. Then I was living in mold, and it got a lot worse. I was embarrassed.
-
-And I've worked with a ton of people on this. I've helped them fix their gut, drop the fat, all of it.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 Comment the word FODMAP and I'll send you my free guide.
