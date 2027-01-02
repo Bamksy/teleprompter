@@ -1,28 +1,32 @@
 BODY
 
-And I mean that literally. They put people on the same diet with the same calories, and the ones who only got five and a half hours lost less than half the fat. They lost more muscle too.
+You lose less fat, you lose more muscle, you binge more, you hold more water, and your hair can even start falling out.
+
+On the same diet with the same calories, the people who slept five and a half hours lost less than half the fat.
 
 So here's exactly what we're going to do.
 
-The first thing is light. In the morning, go outside and get the sunrise on your eyeballs, because that's what sets your CIRCADIAN RHYTHM. Then at night, dim every light in your house and turn everything red.
+The first thing is light. In the morning, go outside and get the sunrise on your eyeballs, because that sets your CIRCADIAN RHYTHM. Then at night, dim every light in your house and turn everything red.
 
-And the reason is, blue light hits your RETINA, and your retina sends a signal to your SUPRACHIASMATIC NUCLEUS, which is in your HYPOTHALAMUS, and that stops your MELATONIN from coming out. Even your normal living room lights do this, okay?
+And the reason is, blue light hits your RETINA, and your retina sends a signal to your SUPRACHIASMATIC NUCLEUS, which is in your HYPOTHALAMUS, and that shuts down your MELATONIN.
 
-And get off your phone, because it's constantly FLICKERING whether you see it or not, and your brain picks up on that. If you need a light, use a candle.
+Then your screen. Turn the brightness down, put it on red mode, and an hour before bed, put it away, because even on red mode, your phone is constantly FLICKERING whether you see it or not, and your brain picks up on that. If you need a light, use a candle.
 
-The second thing is what you put in your body. Your last meal is three to four hours before bed, and no caffeine for eight to ten hours before bed. Caffeine blocks your ADENOSINE receptors, and adenosine is what makes you sleepy in the first place.
+The next thing is caffeine. None of it eight to ten hours before bed, because of ADENOSINE. What is that? It's not a hormone and it's not an enzyme, it's a molecule that builds up in your brain the entire time you're awake, because it's what's left over when your brain burns energy. The more of it you have, the sleepier you get. Caffeine just sits in its spot so you can't feel it, and once that wears off, all of it hits you. That's why you crash.
 
-The third thing is temperature. Keep your room cold, because your body temperature has to drop for you to fall asleep. And take a hot shower an hour or two before bed. I know that sounds backwards, but it brings all the blood to your skin, and then you dump the heat.
+Then food. Your last meal is three to four hours before bed. And if you wake up at 3 a.m. with your heart racing, look at your HISTAMINE, so no leftovers, aged cheese or wine with dinner. Everybody thinks histamine is just allergies, but your brain literally uses it to stay awake. That's why allergy pills knock you out.
 
-If you keep waking up in the middle of the night, have a kiwi with a bunch of honey before bed. That's FRUCTOSE, and it helps fill up your LIVER GLYCOGEN, so your blood sugar doesn't drop and your stress hormones don't wake you up.
+If you're still hungry, have a kiwi or two with some honey.
 
-And this last one sounds weird, but about two hours before bed, I just stop talking. If I have to say something, I whisper. I'm not even sure why it helps that much, but it does. You're welcome.
+Then temperature. Keep your room cold, because your body temperature has to drop for you to fall asleep. And take a hot shower an hour or two before bed. It brings the blood to your skin and you dump all that heat.
 
-Now, why fat and inflamed? Because when you don't sleep, your GHRELIN goes up, which makes you hungry, and your LEPTIN goes down, which is what tells you you're full. Your muscle also stops listening to INSULIN as well as it should, and that can happen after one bad night.
+And this one sounds weird, but about two hours before bed, I just stop talking. If I have to say something, I whisper. I'm not even sure why it helps that much, but it does. You're welcome.
 
-And then people who sleep bad walk around with more IL-6 and CRP in their blood, and those are inflammation markers. So you're hungry, you're inflamed, and you're wondering why your diet isn't working.
+Now, why does bad sleep do that? Your GHRELIN goes up, which is your hunger hormone, and your LEPTIN goes down, which is what tells you you're full. So of course you're going to binge.
 
-When you work with me, I'm going to do everything for you. Everything.
+Then your CORTISOL stays high at night, and that makes your kidneys hold on to SODIUM, and water follows sodium, so you look puffy. You've also got more IL-6 in your blood, which is inflammation, and all of that stress is terrible for your hair.
+
+So now you have no excuse. And when you work with me, I'm literally going to cover you on all of that. All of that and more.
 
 DM me the word COACH.
 
@@ -30,6 +34,6 @@ And if you're watching this in bed right now,
 
 HOOKS
 
-You need to fix your sleep, or you're going to end up fat and inflamed.
+You need to fix your sleep, because it's destroying all of your progress.
 
-You're not losing fat because you're not sleeping.
+If you don't fix your sleep, you're going to end up fat and inflamed.
