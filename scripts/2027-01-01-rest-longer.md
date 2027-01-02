@@ -30,10 +30,6 @@ More good reps means more TENSION on the muscle, and tension is what turns on MT
 
 And that's why I'd set a timer. You think it's been two minutes, and it's been 50 seconds.
 
-I used to be obese, and I was super insecure. I made jokes about myself before anybody could look too closely. Nobody's watching you sit there. Rest.
-
-Look at this guy. He's down about 30 pounds.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 DM me the word COACH.
