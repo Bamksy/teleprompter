@@ -30,10 +30,6 @@ And that's why I'd lift the whole time you're cutting. Lifting pulls more GLUT4 
 
 Then once you're lean, the food actually goes where you want it.
 
-I was obese. I was the funny one, I made jokes about myself before anybody else could. I was super insecure, and I hid it every way I knew how.
-
-Look at this guy. He's down about 70 pounds.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 DM me the word COACH.
