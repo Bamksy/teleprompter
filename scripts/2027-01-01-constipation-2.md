@@ -1,36 +1,53 @@
 BODY
-Three days without pooping, and you're pushing so hard on the toilet you had to take your shirt off.
 
-So here's what I'd do. And I would NOT start with fiber. I know, that's what everybody tells you. But the stool that's already in there gets harder and drier every day, because your colon keeps pulling the water out of it. So if you dump a bunch of bran behind that, you're just piling more on top of what's already stuck.
+Three days without pooping, and you're pushing so hard you had to take your shirt off. Stop eating more fiber.
 
-First thing in the morning, something warm, like coffee or just warm water. Then a big glass of water with a pinch of salt. That wakes your gut up.
+What's in there is hard and dry, and you're piling more on top.
 
-Then a real breakfast with some fat in it, like eggs. Because when you eat, your stomach is basically telling your colon, hey, food is coming, make some room. That's the GASTROCOLONIC RESPONSE. It starts within minutes, and fat is a big part of what sets it off. So right after breakfast, that's when I'd go sit down.
+Here's exactly what I would do.
 
-And put your feet up on a stool, okay? Knees above your hips, like a squat, and lean forward. There's a bend down there that holds everything in, and this straightens it out.
+Wake up, warm coffee, then a big glass of water with a pinch of salt.
 
-Then walk after every meal, because walking gets your colon moving too. The meal already got it going, and you're adding to that.
+Eat eggs for breakfast, and go sit down right after.
 
-Two green kiwis a day. In people who were constipated, that got them going about one and a half more times a week. And I'd take GINGER EXTRACT, because that's what I like for getting things moving.
+Put your feet up on a stool.
 
-Now, can you snack? I wouldn't. Between meals you have the MIGRATING MOTOR COMPLEX, the MMC, which is basically a cleaning wave that sweeps everything down. Every snack shuts that off.
+Walk after every meal, and no snacks.
 
-So eat these foods. Eggs, meat, kiwis, cooked carrots, potatoes, oats. And avoid these for now. Bran cereal, raw salads, beans, onion and garlic.
+Two green kiwis a day, and ginger extract.
 
-Give that a day or two. Still nothing? MAGNESIUM CITRATE. It pulls water into your gut and softens everything up. Skip that one if you have kidney problems, and don't take it every day. Then once you're going again, you can bring in fiber, like PSYLLIUM, with a ton of water.
+Nothing after two days? Magnesium citrate.
 
-But if you're throwing up, you're in real pain, or you can't even fart, go to the hospital.
+Okay, now here's why.
 
-And when you work with me, I'm going to do everything for you. Everything. Your food, your gut, your training, your sleep. I build it, I answer you every day, and I'm not letting you fall off.
+Your COLON pulls water out of it all day long. The longer it sits, the harder and drier it gets. If you dump a bunch of bran behind that, nothing's going anywhere.
 
-DM me the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip. Shirt is optional.
+Why breakfast? When you eat, your stomach tells your colon, hey, food is coming, make some room. That's the GASTROCOLONIC RESPONSE. It starts within minutes, and fat is a big part of what sets it off. That's why I'd eat the eggs and go sit down right after.
 
-So like I said,
+And your feet? There's a bend down there that holds everything in. You get your knees above your hips, you lean forward, and it straightens out, okay?
+
+Why no snacks? In between meals your gut runs a cleaning wave. It's called the MIGRATING MOTOR COMPLEX, and it sweeps everything down. Every snack shuts it off.
+
+Then the kiwis. In people who were constipated, two a day got them going more often, and they didn't have to push so hard.
+
+And magnesium citrate pulls water into your gut OSMOTICALLY, and it softens everything up. Skip that one if you have kidney problems, and don't take it every day.
+
+Once you're going again, then you bring the fiber back. PSYLLIUM, with a ton of water.
+
+And if you're throwing up, you're in real pain, or you can't even fart, go to the hospital.
+
+I've been there. My body started reacting to normal, healthy food, and it made me constipated. It was the lowest I've ever been.
+
+And I've helped a lot of people fix their gut.
+
+When you work with me, I'm going to do everything for you. Everything.
+
+Comment the word FODMAP and I'll send you my free guide with what I'd eat and what I'd skip.
+
+The next time you're stuck in there,
 
 HOOKS
-If I hadn't pooped in 3 days, I wouldn't start with fiber.
-You should be pooping every day, and here's how you fix it.
-Eating more fiber can make your constipation worse.
+
+Stop eating more fiber if you haven't pooped in 3 days.
+
 You shouldn't have to take your shirt off to poop.
-Snacking all day could be why you can't poop.
-Put your feet on a stool the next time you can't poop.
