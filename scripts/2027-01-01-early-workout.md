@@ -1,36 +1,51 @@
 BODY
-It's 6 a.m., you lie down on the bench for your first set, and your body thinks you're going back to bed.
 
-A big reason for that is what you had for dinner. If I had to lift that early with no food in me, my workout would start the night before.
+It's 6 a.m., you lie down on the bench for your first set, and your body thinks you're going back to bed. You lost that workout at dinner.
 
-So what's for dinner? A ton of carbs. Rice, potatoes, pasta, whatever you digest well, with a little protein and not much fat. Your muscle stores those carbs as GLYCOGEN, and that's the fuel it burns when a set gets hard. Once you eat enough carbs, you store a lot more of it.
+You didn't put any fuel in your muscle.
 
-And I'd salt that meal heavily. Salt holds water in your blood, so your PLASMA VOLUME goes up, which is basically the fluid part of your blood, and by morning your muscle looks and feels fuller.
+Here's exactly what I would do.
 
-Then I wake up, and it's a big glass of water with a big pinch of salt, straight away. You've gone hours without a drink, and your body's like, hey, we need fluid before you touch a bar.
+Eat a ton of carbs the night before. Rice, potatoes, pasta. A little protein, not much fat.
 
-Now you're probably thinking, can't I just eat something? You could, but there's no hour to digest it, and if you squat on a fresh bowl of oatmeal, you're going to see that oatmeal again.
+Salt that meal heavily.
 
-So I'd have something like a Gatorade, right before and during. It's liquid, it's fast carbs, and it goes right into your blood. You need that because your LIVER GLYCOGEN keeps your blood sugar steady, and it drains down overnight. So dinner fills the muscle, the drink holds your blood sugar up while you train, and that's why I'd want both.
+Wake up, big glass of water with a big pinch of salt.
 
-Then hardest lift first. Squat, bench, deadlift, whatever your main one is, while you have the most energy. Small stuff goes last.
+Sip a Gatorade right before and while you lift.
 
-After that, a big breakfast. Three or four eggs, a big bowl of Greek yogurt, some fruit and oats. Your muscle builds from protein, and a big dose gives you a bigger, longer response than a small one.
+Hardest lift first, then a big breakfast.
 
-What I wouldn't do is a low carb dinner and then only caffeine. You feel ready, when in reality your muscle is half empty and your blood sugar is dropping. So now you're wide awake for the slowest rep of your life.
+Okay, now here's why.
 
-Do this for a week and watch your main lift. If it's getting stronger, it's working.
+Your muscle stores carbs as GLYCOGEN, and that's the fuel it burns when a set gets hard. You eat a ton of carbs at night, and you wake up with it full.
 
-And when you work with me, I'm going to do everything for you. Everything. What you eat the night before, what you lift in the morning, your sleep, all of it. And I'm not letting you fall off.
+And the salt? Salt holds water in your blood. That's your PLASMA VOLUME. It goes up, and by morning your muscle looks and feels fuller.
 
-DM me the word COACH. Until then, bring a pillow.
+Then you've gone all night without a drink. Your body's like, hey, we need fluid before you touch a bar.
 
-So like I told you,
+Why the Gatorade? Your LIVER GLYCOGEN keeps your blood sugar steady, and it drains down overnight. Dinner fills the muscle, and the drink holds your blood sugar up while you train. That's why I'd want both, okay?
+
+Can't you just eat something? There's no time to digest it. If you squat on a fresh bowl of oatmeal, you're going to see that oatmeal again.
+
+Then breakfast. Three or four eggs, Greek yogurt, fruit and oats. Protein turns on MUSCLE PROTEIN SYNTHESIS, and a big serving gives you a bigger, longer response than a small one.
+
+And I would never do a low carb dinner and then just black coffee. CAFFEINE blocks ADENOSINE, and that's what makes you feel tired. You feel ready, and there's no fuel in there.
+
+Try it for a week and watch your main lift.
+
+I got really lean, and then I got sick, and I lost the body I was the proudest of. I'm not wasting a workout on a bad dinner.
+
+I help people with this all the time. Building muscle, getting lean, all of it.
+
+When you work with me, I'm going to do everything for you. Everything.
+
+DM me the word COACH.
+
+Before you set that alarm tonight,
 
 HOOKS
-If you lift at 6 a.m. with no food, dinner matters most.
+
 Your 6 a.m. lift feels weak because of last night's dinner.
-Stop drinking only black coffee before you lift in the morning.
-Your morning workout starts at dinner the night before.
-A low carb dinner is why your 6 a.m. workout feels terrible.
-Salt your dinner if you train first thing in the morning.
+
+Never eat a low carb dinner if you lift in the morning.
