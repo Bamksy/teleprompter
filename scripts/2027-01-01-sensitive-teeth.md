@@ -28,10 +28,6 @@ But where do those minerals come from? Your food. And where do you absorb them? 
 
 And that's why I'd never sip on one can all day. That's acid on your teeth every five minutes, and your spit never catches up.
 
-I've had sensitive teeth and really bad gut problems my entire life. When I was living in mold, all of it got a lot worse.
-
-And I've helped a lot of people fix their gut.
-
 When you work with me, I'm going to do everything for you. Everything.
 
 Comment the word FODMAP and I'll send you my free guide.
